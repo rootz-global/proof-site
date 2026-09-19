@@ -14,6 +14,9 @@ const t = (name, fn) => { try { fn(); results.push(['PASS', name]); }
 const assert = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
 
 const ref = await getReferenceSet('NV_GPU_CC_DRIVER_GB100_580.178.04');
+// Fixture ONLY: stands in for a manifest whose signature we validated against a
+// published trust anchor. No live NVIDIA RIM can set this today — see rim.mjs.
+const validatedRef = { ...ref, signatureValidated: true };
 const active = ref.measurements.filter(m => m.active);
 const ev = (ms, over = {}) => ({ nonce: 'a'.repeat(64), source: 'stub',
   measurements: ms, collectedAt: new Date().toISOString(), ...over });
@@ -79,7 +82,7 @@ t('coverage counts CHECKED, not SUPPLIED (supplied > checked)', () => {
 
 t('partial coverage reports L2-partial for a REAL source', () => {
   const one = [{ index: active[0].index, value: active[0].value }];
-  const r = verifyMeasurements(ev(one, { source: 'nras' }), ref);
+  const r = verifyMeasurements(ev(one, { source: 'nras' }), validatedRef);
   assert(r.depth.level === 'L2-partial', `depth=${r.depth.level}, expected L2-partial`);
   assert(r.coverage.ratio < 1, 'partial coverage not reflected');
 });
@@ -99,8 +102,22 @@ t('stub evidence can NEVER exceed L0 even when fully correct', () => {
 
 t('non-stub source with full match reaches L2', () => {
   const r = verifyMeasurements(
-    ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), ref);
+    ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), validatedRef);
   assert(r.depth.level === 'L2', `expected L2, got ${r.depth.level}`);
+});
+
+// --- Would catch treating "a signature is present" as "a signature is valid" ---
+// A live NVIDIA RIM carries XML signature elements we can parse but cannot validate,
+// because NVIDIA publishes no trust anchor for RIM signing. Real evidence against a
+// real manifest must therefore cap at L1, no matter how complete the match is.
+t('unvalidated signature caps a REAL source at L1, never L2', () => {
+  assert(ref.signed === true, 'precondition: live RIM should carry signature elements');
+  assert(ref.signatureValidated === false, 'precondition: we cannot validate it');
+  const r = verifyMeasurements(
+    ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), ref);
+  assert(r.pass === true, 'honest evidence should still pass');
+  assert(r.depth.level === 'L1',
+    `presence of a signature was treated as validation — got ${r.depth.level}`);
 });
 
 // --- Would catch sloppy comparison ---

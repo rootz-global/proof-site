@@ -49,10 +49,24 @@ TCG format), computes the binding nonce, and runs three cases:
 Only one thing: **producing a real attestation report**, which needs the GPU's fused device key.
 Everything downstream of it is built.
 
-To finish without hardware we need two things from NVIDIA — both far smaller asks than a GPU:
+To finish without hardware we need three things from NVIDIA — all far smaller asks than a GPU:
 
 1. **A sample NRAS-issued Entity Attestation Token** to develop against.
 2. **Access to the NRAS JWKS** (`/v3/jwks` returns 403) so we can verify the token signature.
+3. **The RIM signing trust anchor** — which certificate or key chain a relying party validates a
+   Reference Integrity Manifest against, and where it is published.
+
+### Why #3 exists: a hole this rig shipped with
+
+`parseRim` sets `signed` by counting `<Signature>` elements in the XML. That is a *presence*
+check, not a validation, and `depthOf` originally granted **L2** on the strength of it — the rig
+was treating "a signature is there" as "a signature is valid". Mutation testing had not caught it
+because no mutation targeted the trust anchor.
+
+Fixed: `signatureValidated` is now a separate field, always `false` for any manifest we fetch,
+and depth gates on it. **Real evidence against a real NVIDIA RIM therefore caps at L1 today**, and
+will until NVIDIA publishes the anchor. L2 is reachable only against a validated fixture in tests.
+The mutation `signature-presence-treated-as-valid` reverts the gate and must fail the suite.
 
 Endpoint status as observed 2026-09-10:
 

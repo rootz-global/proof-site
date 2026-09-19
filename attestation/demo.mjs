@@ -12,7 +12,7 @@ const h = s => createHash('sha256').update(s).digest('hex');
 console.log(`\n── fetching real NVIDIA reference values ──`);
 const ref = await getReferenceSet(RIM_ID);
 console.log(`   ${ref.id}  ·  ${ref.measurements.length} measurements, ${ref.measurements.filter(m=>m.active).length} active`);
-console.log(`   signed by ${ref.entity.name}  ·  format ${ref.format}`);
+console.log(`   manifest names signer: ${ref.entity.name}  ·  format ${ref.format}`);
 
 // The binding seam: our application evidence rides in the 32-byte nonce.
 const nonce = bindingNonce({

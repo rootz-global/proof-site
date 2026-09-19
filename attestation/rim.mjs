@@ -77,7 +77,17 @@ export function parseRim(rimB64) {
   const signatures = [...xml.matchAll(/<[\w:]*Signature\b/g)].length;
   const signed = signatures > 0;
 
-  return { identity, entity, meta, measurements, signed, signatureElements: signatures,
+  // `signed` means ONLY that signature elements are present in the XML. It is NOT
+  // a validation. Validating requires NVIDIA's RIM signing trust anchor, which we
+  // do not have, so `signatureValidated` is false for every manifest we fetch.
+  // Depth must gate on signatureValidated, never on signed.
+  const signatureValidated = false;
+  const signatureNote = signed
+    ? 'signature elements present but NOT validated: no published NVIDIA RIM trust anchor'
+    : 'no signature elements found in manifest';
+
+  return { identity, entity, meta, measurements, signed, signatureValidated, signatureNote,
+           signatureElements: signatures,
            rawBytes: xml.length };
 }
 

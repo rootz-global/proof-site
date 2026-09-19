@@ -22,6 +22,9 @@ const MUTATIONS = [
                              "(r.value||'').toLowerCase().startsWith((m.value||'').toLowerCase().slice(0,8))"],
   ['depth-ignores-source',   /if \(evidence\.source === 'stub'\)\n\s*return \{ level: 'L0'[^}]+\};/,
                              '/* stub gate removed */'],
+  // The original bug this rig shipped with: trusting that a signature EXISTS
+  // as though it had been VALIDATED. Reverting the gate must fail the suite.
+  ['signature-presence-treated-as-valid', /if \(!ref\.signatureValidated\)/, 'if (!ref.signed)'],
   ['coverage-counts-supplied', /verified: checked\.length/, 'verified: evidence.measurements.length'],
   ['mismatch-never-recorded', /\(match \? checked : mismatched\)\.push/, 'checked.push'],
   ['unknown-index-counts-as-checked',

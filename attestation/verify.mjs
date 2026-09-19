@@ -35,6 +35,7 @@ export function verifyMeasurements(evidence, referenceSet) {
     referenceId: referenceSet.id,
     referenceSha256: referenceSet.sha256,
     referenceSigned: referenceSet.signed,
+    referenceSignatureValidated: !!referenceSet.signatureValidated,
     evidenceSource: evidence.source,
     nonce: evidence.nonce,
     // The depth this evidence can honestly support.
@@ -47,11 +48,13 @@ function depthOf(evidence, ref, pass, verified, activeRefs) {
   if (!pass) return { level: 'FAIL', why: 'one or more reported measurements did not match the reference' };
   if (evidence.source === 'stub')
     return { level: 'L0', why: 'synthetic evidence — no device key signed this. Development only.' };
-  if (!ref.signed)
-    return { level: 'L1', why: 'reference manifest was not signature-verified' };
+  if (!ref.signatureValidated)
+    return { level: 'L1', why: ref.signed
+      ? 'reference manifest carries a signature but no trust anchor is available to validate it'
+      : 'reference manifest is unsigned' };
   if (verified < activeRefs)
     return { level: 'L2-partial', why: `matched ${verified} of ${activeRefs} active references — partial coverage` };
-  return { level: 'L2', why: 'all active reference measurements matched a signed manifest' };
+  return { level: 'L2', why: 'all active reference measurements matched a signature-validated manifest' };
 }
 
 export function summarise(result) {
@@ -60,7 +63,9 @@ export function summarise(result) {
   L.push(`depth          : ${result.depth.level} — ${result.depth.why}`);
   L.push(`coverage       : ${result.coverage.verified}/${result.coverage.activeReferences} active references (${(result.coverage.ratio * 100).toFixed(1)}%)`);
   L.push(`reference      : ${result.referenceId}`);
-  L.push(`ref signed     : ${result.referenceSigned ? 'YES' : 'NO'}   ref sha256: ${result.referenceSha256.slice(0, 24)}…`);
+  const sigState = result.referenceSignatureValidated ? 'VALIDATED'
+                 : result.referenceSigned ? 'present, NOT validated (no trust anchor)' : 'NO';
+  L.push(`ref signature  : ${sigState}   ref sha256: ${result.referenceSha256.slice(0, 24)}…`);
   L.push(`evidence source: ${result.evidenceSource}`);
   L.push(`bound nonce    : ${result.nonce.slice(0, 32)}…`);
   if (result.mismatched.length) {
