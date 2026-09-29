@@ -79,15 +79,32 @@ export function parseRim(rimB64) {
 
   // `signed` means ONLY that signature elements are present in the XML. It is NOT
   // a validation. Validating requires NVIDIA's RIM signing trust anchor, which we
-  // do not have, so `signatureValidated` is false for every manifest we fetch.
-  // Depth must gate on signatureValidated, never on signed.
-  const signatureValidated = false;
-  const signatureNote = signed
-    ? 'signature elements present but NOT validated: no published NVIDIA RIM trust anchor'
-    : 'no signature elements found in manifest';
+  // do not have, so no manifest we fetch can reach 'validated' today.
+  //
+  // signatureStatus carries the REASON, because a single boolean collapses two
+  // opposite facts. "We cannot check this" (not-measured) and "we checked and it
+  // failed" (measured-zero) are not the same claim, and only the measurer can tell
+  // them apart — at measurement time. A reader handed one false cannot.
+  //
+  //   validated       signature verified against a published trust anchor
+  //   no-trust-anchor signature present, UNCHECKABLE — no anchor published (not-measured)
+  //   failed          signature checked against an anchor and did NOT hold (measured-zero)
+  //   absent          no signature elements in the manifest at all
+  //
+  // 'failed' is unreachable until NVIDIA publishes an anchor. It is defined now so
+  // the distinction exists before it is needed, not retrofitted after.
+  const signatureStatus = signed ? 'no-trust-anchor' : 'absent';
+  const signatureValidated = signatureStatus === 'validated';
+  const SIGNATURE_STATUS_REASONS = {
+    validated:         'signature verified against a published trust anchor',
+    'no-trust-anchor': 'signature elements present but UNCHECKABLE: NVIDIA publishes no RIM trust anchor',
+    failed:            'signature was checked against a trust anchor and DID NOT VALIDATE',
+    absent:            'no signature elements found in manifest',
+  };
+  const signatureNote = SIGNATURE_STATUS_REASONS[signatureStatus];
 
-  return { identity, entity, meta, measurements, signed, signatureValidated, signatureNote,
-           signatureElements: signatures,
+  return { identity, entity, meta, measurements, signed, signatureStatus, signatureValidated,
+           signatureNote, signatureElements: signatures,
            rawBytes: xml.length };
 }
 

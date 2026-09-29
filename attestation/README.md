@@ -68,6 +68,29 @@ and depth gates on it. **Real evidence against a real NVIDIA RIM therefore caps 
 will until NVIDIA publishes the anchor. L2 is reachable only against a validated fixture in tests.
 The mutation `signature-presence-treated-as-valid` reverts the gate and must fail the suite.
 
+### The second half: not-measured is not measured-zero
+
+A single `signatureValidated === false` still collapsed two opposite facts — *nobody can check
+this yet* and *we checked it and it failed*. Only the measurer can tell those apart, and only at
+measurement time; a reader handed one boolean cannot. So the reason is now carried explicitly in
+`signatureStatus`:
+
+| status | meaning | depth |
+|---|---|---|
+| `validated` | verified against a published trust anchor | L2 eligible |
+| `no-trust-anchor` | present but UNCHECKABLE — **not measured** | L1, reason says so |
+| `failed` | checked against an anchor and did not hold — **measured zero** | **FAIL** |
+| `absent` | no signature elements at all | L1 |
+
+`failed` **dominates a full measurement match**. If the manifest is not authentic its golden
+values are not golden, so "all 25 matched" is a statement about a forgery. That is not a lower
+depth; it is not a depth at all.
+
+Honest status: `failed` is **latent, not live** — unreachable until NVIDIA publishes an anchor.
+It is defined now so the distinction exists before it is needed rather than retrofitted after.
+Credit: raised by the Rootz-ASK session, whose `unreachable` vs `drifted` split is the same
+distinction one layer up.
+
 Endpoint status as observed 2026-09-10:
 
 | Endpoint | Status |

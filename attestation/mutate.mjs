@@ -25,6 +25,12 @@ const MUTATIONS = [
   // The original bug this rig shipped with: trusting that a signature EXISTS
   // as though it had been VALIDATED. Reverting the gate must fail the suite.
   ['signature-presence-treated-as-valid', /if \(!ref\.signatureValidated\)/, 'if (!ref.signed)'],
+  // Collapse measured-zero back into not-measured: a manifest that was CHECKED and
+  // FAILED would silently re-enter the depth ladder as though it were merely
+  // uncheckable, and a full match against a forgery would report L1-pass.
+  ['failed-signature-treated-as-unchecked',
+    /if \(ref\.signatureStatus === 'failed'\)\n\s*return \{ level: 'FAIL',[^\n]*\n?[^\n]*\};/,
+    "/* failed-signature gate removed */"],
   ['coverage-counts-supplied', /verified: checked\.length/, 'verified: evidence.measurements.length'],
   ['mismatch-never-recorded', /\(match \? checked : mismatched\)\.push/, 'checked.push'],
   ['unknown-index-counts-as-checked',

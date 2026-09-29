@@ -36,6 +36,7 @@ export function verifyMeasurements(evidence, referenceSet) {
     referenceSha256: referenceSet.sha256,
     referenceSigned: referenceSet.signed,
     referenceSignatureValidated: !!referenceSet.signatureValidated,
+    referenceSignatureStatus: referenceSet.signatureStatus,
     evidenceSource: evidence.source,
     nonce: evidence.nonce,
     // The depth this evidence can honestly support.
@@ -45,12 +46,18 @@ export function verifyMeasurements(evidence, referenceSet) {
 }
 
 function depthOf(evidence, ref, pass, verified, activeRefs) {
+  // A reference whose signature was CHECKED and FAILED dominates every other result,
+  // including a full measurement match. If the manifest is not authentic, its golden
+  // values are not golden, so "everything matched" is a statement about a forgery.
+  // This is measured-zero, not missing-measurement, and it is not a depth at all.
+  if (ref.signatureStatus === 'failed')
+    return { level: 'FAIL', why: 'reference manifest signature DID NOT VALIDATE against its trust anchor — the golden values cannot be trusted, so a match against them proves nothing' };
   if (!pass) return { level: 'FAIL', why: 'one or more reported measurements did not match the reference' };
   if (evidence.source === 'stub')
     return { level: 'L0', why: 'synthetic evidence — no device key signed this. Development only.' };
   if (!ref.signatureValidated)
-    return { level: 'L1', why: ref.signed
-      ? 'reference manifest carries a signature but no trust anchor is available to validate it'
+    return { level: 'L1', why: ref.signatureStatus === 'no-trust-anchor'
+      ? 'reference signature is UNCHECKABLE — no trust anchor published. This is "not measured", NOT "measured and failed".'
       : 'reference manifest is unsigned' };
   if (verified < activeRefs)
     return { level: 'L2-partial', why: `matched ${verified} of ${activeRefs} active references — partial coverage` };
@@ -63,8 +70,12 @@ export function summarise(result) {
   L.push(`depth          : ${result.depth.level} — ${result.depth.why}`);
   L.push(`coverage       : ${result.coverage.verified}/${result.coverage.activeReferences} active references (${(result.coverage.ratio * 100).toFixed(1)}%)`);
   L.push(`reference      : ${result.referenceId}`);
-  const sigState = result.referenceSignatureValidated ? 'VALIDATED'
-                 : result.referenceSigned ? 'present, NOT validated (no trust anchor)' : 'NO';
+  const sigState = {
+    validated:         'VALIDATED against trust anchor',
+    'no-trust-anchor': 'present, UNCHECKABLE (no trust anchor) — not measured',
+    failed:            'CHECKED AND FAILED — reference is not authentic',
+    absent:            'none (manifest is unsigned)',
+  }[result.referenceSignatureStatus] ?? 'unknown';
   L.push(`ref signature  : ${sigState}   ref sha256: ${result.referenceSha256.slice(0, 24)}…`);
   L.push(`evidence source: ${result.evidenceSource}`);
   L.push(`bound nonce    : ${result.nonce.slice(0, 32)}…`);

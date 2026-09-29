@@ -6,7 +6,7 @@
 // such a verifier. Each asserts a property that a cheating implementation breaks.
 
 import { getReferenceSet } from './rim.mjs';
-import { verifyMeasurements } from './verify.mjs';
+import { verifyMeasurements, summarise } from './verify.mjs';
 
 const results = [];
 const t = (name, fn) => { try { fn(); results.push(['PASS', name]); }
@@ -104,6 +104,36 @@ t('non-stub source with full match reaches L2', () => {
   const r = verifyMeasurements(
     ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), validatedRef);
   assert(r.depth.level === 'L2', `expected L2, got ${r.depth.level}`);
+});
+
+// --- Would catch collapsing "cannot check" into "checked and failed" ---
+// signatureValidated===false is TWO different facts. A reader handed one boolean
+// cannot tell "nobody can check this yet" from "this was checked and it failed",
+// and only the measurer can distinguish them, at measurement time.
+t('a live RIM reports not-measured, with a reason that says so', () => {
+  assert(ref.signatureStatus === 'no-trust-anchor',
+    `expected no-trust-anchor, got ${ref.signatureStatus}`);
+  const r = verifyMeasurements(
+    ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), ref);
+  assert(/not measured|UNCHECKABLE/i.test(r.depth.why),
+    `L1 reason does not distinguish not-measured from failed: ${r.depth.why}`);
+});
+
+t('a FAILED signature is not a lower depth — it FAILS, even on a perfect match', () => {
+  const forged = { ...ref, signatureStatus: 'failed', signatureValidated: false };
+  const r = verifyMeasurements(
+    ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), forged);
+  assert(r.depth.level === 'FAIL',
+    `a manifest that failed validation reported ${r.depth.level} on a full match`);
+  assert(/cannot be trusted|DID NOT VALIDATE/i.test(r.depth.why), `weak reason: ${r.depth.why}`);
+});
+
+t('unchecked and failed do NOT render the same to a reader', () => {
+  const unchecked = verifyMeasurements(ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), ref);
+  const failed = verifyMeasurements(ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }),
+    { ...ref, signatureStatus: 'failed', signatureValidated: false });
+  assert(unchecked.depth.level !== failed.depth.level, 'same level for not-measured and measured-zero');
+  assert(summarise(unchecked) !== summarise(failed), 'the two render identically to a human');
 });
 
 // --- Would catch treating "a signature is present" as "a signature is valid" ---
