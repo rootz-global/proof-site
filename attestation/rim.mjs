@@ -1,4 +1,5 @@
 // rim.mjs — NVIDIA Reference Integrity Manifest client.
+import { X509Certificate, createHash } from 'node:crypto';
 //
 // Fetches and parses NVIDIA's PUBLICLY AVAILABLE golden measurement values.
 // No GPU, no credentials, no entitlement required — verified 2026-09-10.
@@ -77,35 +78,93 @@ export function parseRim(rimB64) {
   const signatures = [...xml.matchAll(/<[\w:]*Signature\b/g)].length;
   const signed = signatures > 0;
 
-  // `signed` means ONLY that signature elements are present in the XML. It is NOT
-  // a validation. Validating requires NVIDIA's RIM signing trust anchor, which we
-  // do not have, so no manifest we fetch can reach 'validated' today.
+  // The signing chain is INSIDE the manifest. NVIDIA ships leaf -> L3 -> CA -> a
+  // self-signed CoRIM signing Root CA in the XML-DSig KeyInfo, and that root is
+  // byte-identical to the one in nvtrust. An earlier version of this file said
+  // "NVIDIA publishes no RIM trust anchor" and hardcoded the conclusion. That was
+  // false, and the anchor was in bytes this function had already parsed.
   //
-  // signatureStatus carries the REASON, because a single boolean collapses two
-  // opposite facts. "We cannot check this" (not-measured) and "we checked and it
-  // failed" (measured-zero) are not the same claim, and only the measurer can tell
-  // them apart — at measurement time. A reader handed one false cannot.
+  //   validated        chain verifies to the pinned root AND the XML-DSig over the
+  //                    manifest content verifies. NOT REACHABLE YET - see below.
+  //   chain-validated  chain verifies to the pinned NVIDIA root, but the signature
+  //                    over the content is NOT checked, so the measurements below
+  //                    are not yet proven to be the ones NVIDIA signed.
+  //   chain-failed     certificates present and the chain does NOT validate
+  //                    (measured-zero: positive evidence against the manifest)
+  //   absent           no signature elements at all
   //
-  //   validated       signature verified against a published trust anchor
-  //   no-trust-anchor signature present, UNCHECKABLE — no anchor published (not-measured)
-  //   failed          signature checked against an anchor and did NOT hold (measured-zero)
-  //   absent          no signature elements in the manifest at all
-  //
-  // 'failed' is unreachable until NVIDIA publishes an anchor. It is defined now so
-  // the distinction exists before it is needed, not retrofitted after.
-  const signatureStatus = signed ? 'no-trust-anchor' : 'absent';
+  // Why 'validated' is unreachable: the Reference is URI="" with an
+  // enveloped-signature transform and Canonical XML 1.1. Verifying it requires a
+  // real C14N 1.1 implementation. Hand-rolling one was tried and the SignedInfo
+  // signature did not verify, which is the correct outcome for a guess. Until a
+  // C14N implementation is in place, a validated chain is NOT a validated manifest,
+  // and this file must not say otherwise.
+  const chain = validateSigningChain(xml);
+  const signatureStatus = !signed ? 'absent' : chain.ok ? 'chain-validated' : 'chain-failed';
   const signatureValidated = signatureStatus === 'validated';
   const SIGNATURE_STATUS_REASONS = {
-    validated:         'signature verified against a published trust anchor',
-    'no-trust-anchor': 'signature elements present but UNCHECKABLE: NVIDIA publishes no RIM trust anchor',
-    failed:            'signature was checked against a trust anchor and DID NOT VALIDATE',
+    validated:         'chain verified to the pinned NVIDIA root and the content signature verified',
+    'chain-validated': `signing chain verified to the pinned NVIDIA CoRIM signing Root CA (${chain.links} links); the XML-DSig over the content is NOT yet verified`,
+    'chain-failed':    `certificates present but the chain did NOT validate: ${chain.reason}`,
     absent:            'no signature elements found in manifest',
   };
   const signatureNote = SIGNATURE_STATUS_REASONS[signatureStatus];
 
   return { identity, entity, meta, measurements, signed, signatureStatus, signatureValidated,
-           signatureNote, signatureElements: signatures,
+           signatureNote, signatureElements: signatures, chain,
            rawBytes: xml.length };
+}
+
+
+/**
+ * Validate the signing chain carried INSIDE the manifest.
+ * Orders leaf -> root by issuer/subject, verifies each link cryptographically,
+ * requires a self-signed root, and pins that root by SHA-256 fingerprint.
+ * This proves the certificates are NVIDIA's. It does NOT prove the measurements
+ * were signed - that needs the XML-DSig content check.
+ */
+export const NVIDIA_CORIM_ROOT_SHA256 =
+  '12:97:7B:51:15:AC:B0:38:11:79:27:9F:FF:EB:5A:8C:4D:26:49:71:EB:B3:22:98:02:3A:46:5F:A4:1D:F5:D1';
+
+export function validateSigningChain(xml) {
+  const b64 = [...xml.matchAll(/<(?:[\w]+:)?X509Certificate>([\s\S]*?)<\/(?:[\w]+:)?X509Certificate>/g)]
+    .map(m => m[1].replace(/\s+/g, ''));
+  if (b64.length === 0) return { ok: false, links: 0, reason: 'no certificates in the manifest' };
+
+  let certs;
+  try { certs = b64.map(b => new X509Certificate(Buffer.from(b, 'base64'))); }
+  catch (e) { return { ok: false, links: 0, reason: `certificate did not parse: ${e.message}` }; }
+
+  const bySubject = new Map(certs.map(c => [c.subject, c]));
+  const leaf = certs.find(c => !certs.some(o => o !== c && o.issuer === c.subject));
+  if (!leaf) return { ok: false, links: 0, reason: 'no leaf certificate (every cert issues another)' };
+
+  const ordered = [leaf];
+  for (;;) {
+    const cur = ordered[ordered.length - 1];
+    if (cur.subject === cur.issuer) break;
+    const parent = bySubject.get(cur.issuer);
+    if (!parent) return { ok: false, links: ordered.length, reason: `chain breaks above ${cur.subject.split('\n').pop()}` };
+    if (ordered.includes(parent)) return { ok: false, links: ordered.length, reason: 'certificate loop' };
+    ordered.push(parent);
+  }
+
+  for (let i = 0; i < ordered.length - 1; i++) {
+    if (!ordered[i].verify(ordered[i + 1].publicKey) || !ordered[i].checkIssued(ordered[i + 1]))
+      return { ok: false, links: ordered.length, reason: `link ${i} does not verify against its issuer` };
+  }
+
+  const root = ordered[ordered.length - 1];
+  if (root.subject !== root.issuer || !root.verify(root.publicKey))
+    return { ok: false, links: ordered.length, reason: 'chain does not terminate in a self-signed root' };
+
+  const fp = createHash('sha256').update(root.raw).digest('hex').toUpperCase().match(/../g).join(':');
+  if (fp !== NVIDIA_CORIM_ROOT_SHA256)
+    return { ok: false, links: ordered.length, reason: `root is not the pinned NVIDIA root (${fp})` };
+
+  return { ok: true, links: ordered.length, rootFingerprint: fp,
+           rootSubject: root.subject.split('\n').pop(),
+           contentSignatureVerified: false };
 }
 
 export async function getReferenceSet(id) {

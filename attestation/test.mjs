@@ -7,6 +7,10 @@
 
 import { getReferenceSet } from './rim.mjs';
 import { verifyMeasurements, summarise } from './verify.mjs';
+import { validateSigningChain, NVIDIA_CORIM_ROOT_SHA256 } from './rim.mjs';
+import { createRequire } from 'node:module';
+import { X509Certificate, generateKeyPairSync, createPrivateKey } from 'node:crypto';
+const require_crypto = () => ({ generateKeyPairSync });
 
 const results = [];
 const t = (name, fn) => { try { fn(); results.push(['PASS', name]); }
@@ -17,6 +21,17 @@ const ref = await getReferenceSet('NV_GPU_CC_DRIVER_GB100_580.178.04');
 // Fixture ONLY: stands in for a manifest whose signature we validated against a
 // published trust anchor. No live NVIDIA RIM can set this today — see rim.mjs.
 const validatedRef = { ...ref, signatureValidated: true };
+
+// the raw manifest XML, for chain tests
+const rawXml = await (await fetch('https://rim.attestation.nvidia.com/v1/rim/NV_GPU_CC_DRIVER_GB100_580.178.04'))
+  .json().then(d => Buffer.from(d.rim, 'base64').toString('utf8'));
+// a self-signed root we minted: structurally fine, not NVIDIA's
+const FOREIGN_ROOT_B64 = (() => {
+  const { execFileSync } = createRequire(import.meta.url)('node:child_process');
+  const pem = execFileSync('openssl', ['req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:P-384',
+    '-keyout','/dev/null','-nodes','-days','1','-subj','/CN=Not NVIDIA'], { encoding: 'utf8' });
+  return pem.replace(/-----(BEGIN|END) CERTIFICATE-----/g, '').replace(/\s+/g, '');
+})();
 const active = ref.measurements.filter(m => m.active);
 const ev = (ms, over = {}) => ({ nonce: 'a'.repeat(64), source: 'stub',
   measurements: ms, collectedAt: new Date().toISOString(), ...over });
@@ -106,32 +121,67 @@ t('non-stub source with full match reaches L2', () => {
   assert(r.depth.level === 'L2', `expected L2, got ${r.depth.level}`);
 });
 
+// --- Would catch the chain validator being decorative ---
+// The chain ships INSIDE the manifest, so a forger controls all four certificates.
+// Structural validation alone is therefore worthless: anyone can mint a self-signed
+// root and a chain beneath it. Only pinning the root's fingerprint catches that.
+t('the real manifest chain validates to the PINNED NVIDIA root', () => {
+  const c = validateSigningChain(rawXml);
+  assert(c.ok === true, `chain did not validate: ${c.reason}`);
+  assert(c.links === 4, `expected 4 links, got ${c.links}`);
+  assert(c.rootFingerprint === NVIDIA_CORIM_ROOT_SHA256, 'root fingerprint is not the pinned one');
+  assert(c.contentSignatureVerified === false, 'content signature must NOT be claimed verified');
+});
+
+t('a structurally valid chain under a DIFFERENT root is refused', () => {
+  // self-signed root, swapped in for NVIDIA's: every link still verifies, the pin fails
+  const { generateKeyPairSync } = require_crypto();
+  const forged = rawXml.replace(/(<ds:X509Certificate>)[\s\S]*?(<\/ds:X509Certificate>)(?![\s\S]*<ds:X509Certificate>)/,
+    (_m, a, b) => a + FOREIGN_ROOT_B64 + b);
+  const c = validateSigningChain(forged);
+  assert(c.ok === false, 'a foreign root was accepted');
+  assert(/pinned|chain breaks|does not verify|self-signed/i.test(c.reason), `weak reason: ${c.reason}`);
+});
+
+t('a manifest with its certificates removed does not validate', () => {
+  const stripped = rawXml.replace(/<ds:X509Certificate>[\s\S]*?<\/ds:X509Certificate>/g, '');
+  const c = validateSigningChain(stripped);
+  assert(c.ok === false, 'validated with no certificates present');
+  assert(/no certificates/i.test(c.reason), `weak reason: ${c.reason}`);
+});
+
+t('a corrupted certificate does not validate', () => {
+  const broken = rawXml.replace(/(<ds:X509Certificate>)([A-Za-z0-9+/=\s]{40})/, (_m, a, b) => a + b.replace(/A/g, 'B'));
+  const c = validateSigningChain(broken);
+  assert(c.ok === false, 'validated with a corrupted certificate');
+});
+
 // --- Would catch collapsing "cannot check" into "checked and failed" ---
 // signatureValidated===false is TWO different facts. A reader handed one boolean
 // cannot tell "nobody can check this yet" from "this was checked and it failed",
 // and only the measurer can distinguish them, at measurement time.
 t('a live RIM reports not-measured, with a reason that says so', () => {
-  assert(ref.signatureStatus === 'no-trust-anchor',
-    `expected no-trust-anchor, got ${ref.signatureStatus}`);
+  assert(ref.signatureStatus === 'chain-validated',
+    `expected chain-validated, got ${ref.signatureStatus}`);
   const r = verifyMeasurements(
     ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), ref);
-  assert(/not measured|UNCHECKABLE/i.test(r.depth.why),
-    `L1 reason does not distinguish not-measured from failed: ${r.depth.why}`);
+  assert(/not yet checked|NOT yet/i.test(r.depth.why),
+    `L1 reason does not say the content signature is unchecked: ${r.depth.why}`);
 });
 
 t('a FAILED signature is not a lower depth — it FAILS, even on a perfect match', () => {
-  const forged = { ...ref, signatureStatus: 'failed', signatureValidated: false };
+  const forged = { ...ref, signatureStatus: 'chain-failed', signatureValidated: false };
   const r = verifyMeasurements(
     ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), forged);
   assert(r.depth.level === 'FAIL',
     `a manifest that failed validation reported ${r.depth.level} on a full match`);
-  assert(/cannot be trusted|DID NOT VALIDATE/i.test(r.depth.why), `weak reason: ${r.depth.why}`);
+  assert(/cannot be trusted|DID NOT validate/i.test(r.depth.why), `weak reason: ${r.depth.why}`);
 });
 
 t('unchecked and failed do NOT render the same to a reader', () => {
   const unchecked = verifyMeasurements(ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), ref);
   const failed = verifyMeasurements(ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }),
-    { ...ref, signatureStatus: 'failed', signatureValidated: false });
+    { ...ref, signatureStatus: 'chain-failed', signatureValidated: false });
   assert(unchecked.depth.level !== failed.depth.level, 'same level for not-measured and measured-zero');
   assert(summarise(unchecked) !== summarise(failed), 'the two render identically to a human');
 });
@@ -142,7 +192,7 @@ t('unchecked and failed do NOT render the same to a reader', () => {
 // real manifest must therefore cap at L1, no matter how complete the match is.
 t('unvalidated signature caps a REAL source at L1, never L2', () => {
   assert(ref.signed === true, 'precondition: live RIM should carry signature elements');
-  assert(ref.signatureValidated === false, 'precondition: we cannot validate it');
+  assert(ref.signatureValidated === false, 'precondition: content signature not verified');
   const r = verifyMeasurements(
     ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), ref);
   assert(r.pass === true, 'honest evidence should still pass');

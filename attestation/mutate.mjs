@@ -10,7 +10,10 @@
 import { readFileSync, writeFileSync, copyFileSync, unlinkSync } from 'fs';
 import { execSync } from 'child_process';
 
-const FILE = './verify.mjs', BACKUP = './verify.mjs.orig';
+const DEFAULT_FILE = './verify.mjs';
+// Mutations may name their own target file; the chain validator lives in rim.mjs,
+// and a rig that can only mutate one file silently leaves the other untested.
+const backupOf = (f) => f + '.orig';
 
 const MUTATIONS = [
   ['always-pass',            /const pass = [^;]+;/,            'const pass = true;'],
@@ -28,9 +31,17 @@ const MUTATIONS = [
   // Collapse measured-zero back into not-measured: a manifest that was CHECKED and
   // FAILED would silently re-enter the depth ladder as though it were merely
   // uncheckable, and a full match against a forgery would report L1-pass.
-  ['failed-signature-treated-as-unchecked',
-    /if \(ref\.signatureStatus === 'failed'\)\n\s*return \{ level: 'FAIL',[^\n]*\n?[^\n]*\};/,
-    "/* failed-signature gate removed */"],
+  ['failed-chain-treated-as-unchecked',
+    /if \(ref\.signatureStatus === 'chain-failed'\)\n\s*return \{ level: 'FAIL',[^\n]*\n?[^\n]*\};/,
+    "/* failed-chain gate removed */"],
+  // The pin is the only thing standing between us and a forged chain: a forger
+  // controls all four certificates in the manifest, so structural validation alone
+  // accepts anything. Removing the pin must fail the suite.
+  ['root-pin-removed', /if \(fp !== NVIDIA_CORIM_ROOT_SHA256\)\n\s*return \{ ok: false[^\n]*\n?[^\n]*;/, '/* pin removed */', './rim.mjs'],
+  // Treating a validated CHAIN as a validated MANIFEST — the content signature is
+  // not checked, so this would claim the measurements were signed when they are not.
+  ['chain-validated-treated-as-validated', /const signatureValidated = signatureStatus === 'validated';/,
+    "const signatureValidated = signatureStatus === 'validated' || signatureStatus === 'chain-validated';", './rim.mjs'],
   ['coverage-counts-supplied', /verified: checked\.length/, 'verified: evidence.measurements.length'],
   ['mismatch-never-recorded', /\(match \? checked : mismatched\)\.push/, 'checked.push'],
   ['unknown-index-counts-as-checked',
@@ -38,22 +49,25 @@ const MUTATIONS = [
     'if (!r) { checked.push({ index: m.index, match: true }); continue; }'],
 ];
 
-copyFileSync(FILE, BACKUP);
-const original = readFileSync(FILE, 'utf8');
+const files = [...new Set(MUTATIONS.map(m => m[3] || DEFAULT_FILE))];
+for (const f of files) copyFileSync(f, backupOf(f));
+const originals = Object.fromEntries(files.map(f => [f, readFileSync(f, 'utf8')]));
 const survived = [], killed = [], notApplied = [];
 
-for (const [name, pattern, replacement] of MUTATIONS) {
+for (const [name, pattern, replacement, file] of MUTATIONS) {
+  const f = file || DEFAULT_FILE;
+  const original = originals[f];
   const mutated = original.replace(pattern, replacement);
   if (mutated === original) { notApplied.push(name); continue; }
-  writeFileSync(FILE, mutated);
+  writeFileSync(f, mutated);
   let caught = false;
   try { execSync('node test.mjs', { stdio: 'pipe' }); }
   catch { caught = true; }                      // non-zero exit = tests failed = mutation killed
   (caught ? killed : survived).push(name);
+  writeFileSync(f, original);
 }
 
-copyFileSync(BACKUP, FILE);
-unlinkSync(BACKUP);
+for (const f of files) { copyFileSync(backupOf(f), f); unlinkSync(backupOf(f)); }
 
 console.log(`\nMUTATION TESTING — ${MUTATIONS.length} mutations\n`);
 killed.forEach(n => console.log(`  ✓ KILLED    ${n}`));
