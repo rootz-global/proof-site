@@ -37,6 +37,13 @@ const MUTATIONS = [
   // The pin is the only thing standing between us and a forged chain: a forger
   // controls all four certificates in the manifest, so structural validation alone
   // accepts anything. Removing the pin must fail the suite.
+  // The pin must match the anchor NVIDIA publishes in nvtrust, not merely SOME
+  // self-consistent value. Changing the constant to a different fingerprint has to
+  // fail the suite, or the anchor test is decorative and the pin is unmoored.
+  ['pin-changed-to-a-different-root',
+    /'12:97:7B:51:15:AC:B0:38:11:79:27:9F:FF:EB:5A:8C:4D:26:49:71:EB:B3:22:98:02:3A:46:5F:A4:1D:F5:D1'/,
+    "'AA:97:7B:51:15:AC:B0:38:11:79:27:9F:FF:EB:5A:8C:4D:26:49:71:EB:B3:22:98:02:3A:46:5F:A4:1D:F5:D1'",
+    './rim.mjs'],
   ['root-pin-removed', /if \(fp !== NVIDIA_CORIM_ROOT_SHA256\)\n\s*return \{ ok: false[^\n]*\n?[^\n]*;/, '/* pin removed */', './rim.mjs'],
   // Treating a validated CHAIN as a validated MANIFEST — the content signature is
   // not checked, so this would claim the measurements were signed when they are not.

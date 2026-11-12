@@ -79,10 +79,14 @@ export function parseRim(rimB64) {
   const signed = signatures > 0;
 
   // The signing chain is INSIDE the manifest. NVIDIA ships leaf -> L3 -> CA -> a
-  // self-signed CoRIM signing Root CA in the XML-DSig KeyInfo, and that root is
-  // byte-identical to the one in nvtrust. An earlier version of this file said
-  // "NVIDIA publishes no RIM trust anchor" and hardcoded the conclusion. That was
-  // false, and the anchor was in bytes this function had already parsed.
+  // self-signed CoRIM signing Root CA in the XML-DSig KeyInfo. An earlier version of
+  // this file said "NVIDIA publishes no RIM trust anchor" and hardcoded the
+  // conclusion. That was false, and the anchor was in bytes this function had
+  // already parsed.
+  //
+  // That root is byte-identical to the one NVIDIA ships in nvtrust - and because the
+  // chain travels inside the artifact under test, that cross-check is the only thing
+  // that makes the pin mean anything. See anchors/PROVENANCE.md; test.mjs asserts it.
   //
   //   validated        chain verifies to the pinned root AND the XML-DSig over the
   //                    manifest content verifies. NOT REACHABLE YET - see below.
@@ -123,6 +127,9 @@ export function parseRim(rimB64) {
  * This proves the certificates are NVIDIA's. It does NOT prove the measurements
  * were signed - that needs the XML-DSig content check.
  */
+// From NVIDIA's own verifier (nvtrust), NOT transcribed from a manifest: a pin taken
+// from the artifact it validates is circular. anchors/nvidia-corim-signing-root.pem
+// holds the published certificate and test.mjs proves this constant equals it.
 export const NVIDIA_CORIM_ROOT_SHA256 =
   '12:97:7B:51:15:AC:B0:38:11:79:27:9F:FF:EB:5A:8C:4D:26:49:71:EB:B3:22:98:02:3A:46:5F:A4:1D:F5:D1';
 

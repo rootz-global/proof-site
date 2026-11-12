@@ -9,7 +9,8 @@ import { getReferenceSet } from './rim.mjs';
 import { verifyMeasurements, summarise } from './verify.mjs';
 import { validateSigningChain, NVIDIA_CORIM_ROOT_SHA256 } from './rim.mjs';
 import { createRequire } from 'node:module';
-import { X509Certificate, generateKeyPairSync, createPrivateKey } from 'node:crypto';
+import { X509Certificate, generateKeyPairSync, createPrivateKey, createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 const require_crypto = () => ({ generateKeyPairSync });
 
 const results = [];
@@ -119,6 +120,38 @@ t('non-stub source with full match reaches L2', () => {
   const r = verifyMeasurements(
     ev(active.map(m => ({ index: m.index, value: m.value })), { source: 'nras' }), validatedRef);
   assert(r.depth.level === 'L2', `expected L2, got ${r.depth.level}`);
+});
+
+// --- Would catch the PIN being circular ---
+// The chain ships inside the manifest, so pinning a fingerprint transcribed FROM a
+// manifest proves nothing: a forger mints all four certificates including the root,
+// and "matches the pin" collapses into "matches itself." The pin is only worth
+// anything if it came from somewhere NVIDIA published that is NOT the artifact under
+// test. anchors/nvidia-corim-signing-root.pem is that somewhere — NVIDIA's own
+// verifier, from nvtrust. This test is what makes that an assertion instead of a
+// comment: break the link and the suite fails.
+t('the pinned root is the one NVIDIA ships in nvtrust, not one read out of a manifest', () => {
+  const pem = readFileSync(new URL('./anchors/nvidia-corim-signing-root.pem', import.meta.url), 'utf8');
+  const cert = new X509Certificate(pem);
+  const fp = createHash('sha256').update(cert.raw).digest('hex').toUpperCase().match(/../g).join(':');
+  assert(fp === NVIDIA_CORIM_ROOT_SHA256,
+    `pin does not match the anchor NVIDIA publishes.\n       anchor: ${fp}\n       pin:    ${NVIDIA_CORIM_ROOT_SHA256}`);
+  assert(cert.subject === cert.issuer, 'the published anchor is not self-signed');
+  assert(/NVIDIA CoRIM signing Root CA/.test(cert.subject), `unexpected anchor subject: ${cert.subject}`);
+  assert(cert.verify(cert.publicKey), 'the published anchor does not verify under its own key');
+});
+
+t('the root INSIDE the manifest is byte-identical to the published anchor', () => {
+  // This is the claim we made to NVIDIA in writing. It should be a test, not a sentence.
+  const pem = readFileSync(new URL('./anchors/nvidia-corim-signing-root.pem', import.meta.url), 'utf8');
+  const published = new X509Certificate(pem);
+  const b64 = [...rawXml.matchAll(/<(?:[\w]+:)?X509Certificate>([\s\S]*?)<\/(?:[\w]+:)?X509Certificate>/g)]
+    .map(m => m[1].replace(/\s+/g, ''));
+  const inManifest = b64.map(b => new X509Certificate(Buffer.from(b, 'base64')))
+    .find(c => c.subject === c.issuer);
+  assert(inManifest, 'no self-signed root found in the manifest');
+  assert(inManifest.raw.equals(published.raw),
+    'the manifest root and the published anchor are NOT byte-identical');
 });
 
 // --- Would catch the chain validator being decorative ---
