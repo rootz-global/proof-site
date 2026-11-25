@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Compliance — Agentic AI Security, Five Eyes & NSA aligned | Rootz</title>
-  <meta name="description" content="How Rootz maps to the Five Eyes 'Careful Adoption of Agentic AI Services' and the NSA MCP Security notice — requirement by requirement. Cryptographic identity, short-lived credentials, zero trust, encrypted inter-agent comms, attestation-backed tokens. Post-quantum.">
+  <meta name="description" content="How Rootz maps to the Five Eyes 'Careful Adoption of Agentic AI Services' and the NSA MCP Security notice — requirement by requirement. Cryptographic identity, short-lived credentials, zero trust, encrypted communications, attestation-backed tokens — with each row's status stated plainly. Post-quantum.">
   <meta property="og:title" content="Compliance — Agentic AI Security mapped to Five Eyes + NSA">
-  <meta property="og:description" content="Every requirement in the Five Eyes agentic-AI guidance, mapped to something Rootz already runs. Verify it live.">
+  <meta property="og:description" content="Every requirement in the Five Eyes agentic-AI guidance, mapped to what Rootz runs today and what is still in progress. Verify the live parts yourself.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://proof.rootz.global/compliance">
   <link rel="canonical" href="https://proof.rootz.global/compliance">
@@ -35,6 +35,7 @@
     th{background:var(--ink);color:#fff;font-size:13px}
     tr:last-child td{border-bottom:none}
     .live{color:var(--ok);font-weight:700;white-space:nowrap}
+    .wip{color:#b45309;font-weight:700;white-space:nowrap}
     .box{background:#fff;border:1px solid var(--g200);border-left:4px solid var(--indigo);border-radius:10px;padding:18px;margin:8px 0}
     code{background:var(--g100);padding:2px 6px;border-radius:5px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
     a{color:var(--indigo)}
@@ -56,7 +57,7 @@
   <header><div class="wrap">
     <span class="tag">Agentic message security · standards-aligned</span>
     <h1>Compliance: the guidance, mapped to running code</h1>
-    <p>On April 30, 2026, CISA, NSA and the Five Eyes published <strong>&ldquo;Careful Adoption of Agentic AI Services.&rdquo;</strong> Every requirement maps to something Rootz already runs &mdash; on both sides of every agent.</p>
+    <p>On April 30, 2026, CISA, NSA and the Five Eyes published <strong>&ldquo;Careful Adoption of Agentic AI Services.&rdquo;</strong> Every requirement maps to something Rootz has built, on both sides of every agent. Most of it runs today; what does not is labelled plainly. We publish the limits as plainly as the claims.</p>
   </div></header>
 
   <section><div class="wrap">
@@ -67,23 +68,23 @@
     <h2>Five Eyes requirement → Rootz implementation</h2>
     <table>
       <tr><th>Five Eyes requires</th><th>Rootz implementation</th><th>Status</th></tr>
-      <tr><td><strong>Cryptographically verified identity</strong></td><td>Birth certificate on Polygon. secp256k1 ECDSA. TPM-bound keys.</td><td class="live">Live</td></tr>
-      <tr><td><strong>Short-lived credentials, JIT provisioned</strong></td><td>Session tokens (5&ndash;60 min TTL). Desktop V6 issues and revokes.</td><td class="live">Live</td></tr>
-      <tr><td><strong>Zero trust between agents</strong></td><td>Every MCP call policy-checked. No implicit trust from co-membership.</td><td class="live">Live</td></tr>
-      <tr><td><strong>Replace persistent API keys</strong></td><td>Wallet-based OAuth (epistery challenge/sign/verify). No bearer tokens.</td><td class="live">Live</td></tr>
-      <tr><td><strong>Encrypt inter-agent communications</strong></td><td>ECDH + AES-256-GCM. Post-quantum: ML-KEM-1024 + ML-DSA-65.</td><td class="live">Live + PQ</td></tr>
-      <tr><td><strong>Attestation-backed tokens</strong></td><td>TPM-bound key derivation. Hardware root of trust. Desktop as HSM.</td><td class="live">Live</td></tr>
-      <tr><td><strong>Agent identity lifecycle</strong></td><td>Provisioning at spawn, scope binding, revalidation, automatic revocation.</td><td class="live">Live</td></tr>
+      <tr><td><strong>Cryptographically verified identity</strong></td><td>Birth certificate on Polygon. secp256k1 ECDSA. TPM-bound key derivation (Desktop V6, Windows).</td><td class="live">Live</td></tr>
+      <tr><td><strong>Short-lived credentials, JIT provisioned</strong></td><td>Session tokens issued on demand by Desktop V6: 24-hour default lifetime, set per session, checked on every call, revocable by the owner. Minutes-scale defaults: WIP.</td><td class="live">Live (24h default)</td></tr>
+      <tr><td><strong>Zero trust between agents</strong></td><td>Every MCP call routed through the Desktop V6 proxy router is policy-checked (allow, deny, confirm, rate limit). No implicit trust from co-membership.</td><td class="live">Live</td></tr>
+      <tr><td><strong>Replace persistent API keys</strong></td><td>Wallet-based sign-in (epistery challenge/sign/verify) in place of long-lived API keys.</td><td class="live">Live</td></tr>
+      <tr><td><strong>Encrypt inter-agent communications</strong></td><td>ECDH + AES-256-GCM encrypts agent records today (on-chain Notes, archives). Post-quantum: ML-DSA-65 signs every Signed MCP response; ML-KEM-1024 is built in our PQ library. Encrypted agent&ndash;to&ndash;provider channel: WIP.</td><td class="live">Live (records) &middot; <span class="wip">channel WIP</span></td></tr>
+      <tr><td><strong>Attestation-backed tokens</strong></td><td>Today: TPM-bound key derivation, with Desktop V6 signing for the agent. Next: session tokens that carry a hardware attestation quote &mdash; WIP.</td><td class="wip">Design</td></tr>
+      <tr><td><strong>Agent identity lifecycle</strong></td><td>Session provisioned per agent, bound to the agent&rsquo;s policy, checked on every call; expires and can be revoked by the owner. Automatic revocation (for example on a policy change): WIP.</td><td class="live">Live &middot; <span class="wip">auto-revocation WIP</span></td></tr>
       <tr><td><strong>Signed, fresh, context-bound tool messages</strong> (NSA MCP notice)</td><td><strong>Signed MCP</strong>: every response + tool definition signed with nonce, bounded-window timestamp, and context binding. Anti tool-poisoning.</td><td class="live">Live</td></tr>
     </table>
-    <p><span class="pill">ed25519</span><span class="pill">ecdsa-p256</span><span class="pill">ml-dsa-65 · FIPS 204</span><span class="pill">ML-KEM-1024 · FIPS 203</span><span class="pill">RFC 8785 (JCS)</span><span class="pill">DKIM-style discovery</span></p>
+    <p><span class="pill">ed25519</span><span class="pill">ecdsa-p256</span><span class="pill">ml-dsa-65 · FIPS 204</span><span class="pill">ML-KEM-1024 · FIPS 203 (built; WIP in channels)</span><span class="pill">RFC 8785 (JCS)</span><span class="pill">DKIM-style discovery</span></p>
   </div></section>
 
   <section><div class="wrap">
     <h2>The gap everyone else has</h2>
     <div class="box">
       <p>The guidance says agents need cryptographic identity &mdash; but the common answer to <em>&ldquo;where does the root key live?&rdquo;</em> is <em>&ldquo;the infrastructure gives you one&rdquo;</em> (a SPIFFE issuer, cloud IAM, a vault). That recreates a central policy engine as a single point of failure.</p>
-      <p style="margin-bottom:0;"><strong>Our answer: the key lives in the owner&rsquo;s hardware (TPM).</strong> No central issuer, no infrastructure dependency. Sovereign &mdash; and the same root signs both the human&rsquo;s prompt and the service&rsquo;s response.</p>
+      <p style="margin-bottom:0;"><strong>Our answer: the key lives with the owner, bound to the owner&rsquo;s hardware (TPM).</strong> No central issuer, no infrastructure dependency. Desktop V6 does this today on Windows. The public demos on this site use browser and server keys so that anyone can try them without installing anything; one owner-held root signing both the human&rsquo;s prompt and the service&rsquo;s response is WIP.</p>
     </div>
   </div></section>
 

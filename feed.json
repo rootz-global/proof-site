@@ -32,7 +32,7 @@
       "id": "silicon-trust-root-2026-08-13",
       "title": "The Trust Root Is Silicon, Not the Ledger",
       "date": "2026-08-13",
-      "summary": "Published the hardware-attestation layer of the proof model. Rootz consumes platform attestation as the root of every claim — NVIDIA GPU confidential computing, AMD SEV-SNP, OCI instance principal, TPM quote — and binds the workload to it through the attestation nonce. Platform attestation proves the plant, not the product; Rootz binds the product to the plant.",
+      "summary": "Published the hardware-attestation layer of the proof model (status: design at publication; the relying-party verifier reached Demo in September 2026, real GPU evidence WIP). Rootz is built to consume platform attestation as the root of every claim — NVIDIA GPU confidential computing, AMD SEV-SNP, OCI instance principal, TPM quote — and binds the workload to it through the attestation nonce. Platform attestation proves the plant, not the product; Rootz binds the product to the plant.",
       "keyFacts": [
         "NVIDIA CC (H100/H200, Blackwell B200/GB200) signs an attestation report with a hardware-fused device identity key",
         "Verified against NVIDIA Reference Integrity Manifests + OCSP revocation; NRAS returns a signed Entity Attestation Token",
@@ -56,7 +56,7 @@
       "id": "unified-runtime-complete-2026-04-01",
       "title": "Unified Agent Runtime — 3-Week Build Plan Complete",
       "date": "2026-04-01",
-      "summary": "Completed the 3-week build plan: unified agent runtime with canonical event types, skill model, Merkle chain, Zod schemas. Four public repos on GitHub. TEE bootstraps with TPM signing, skills load through policy engine, settlements write to Sovereign Secret.",
+      "summary": "Completed the 3-week build plan: unified agent runtime with canonical event types, skill model, Merkle chain, Zod schemas. Three of the four packages are public on GitHub (agent-runtime, agent-wallet, morpheus-agent). TEE bootstraps with TPM signing, skills load through policy engine, settlements write to Sovereign Secret.",
       "keyFacts": [
         "4 packages: agent-runtime v0.2.0, agent-wallet v0.2.0, morpheus-agent v0.3.0, agent-tee v0.1.0",
         "22 source files, ~10,000 lines TypeScript, all compiling clean",

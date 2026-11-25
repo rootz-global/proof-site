@@ -57,7 +57,7 @@
     },
     {
       "name": "Rootz Desktop V6",
-      "description": "Electron desktop application providing TPM-sealed wallet keys, Secret/Note management on Polygon, ECDH encryption, IPFS upload, credit management, and MCP server for AI tool integration. The agent's Hardware Security Module.",
+      "description": "Electron desktop application providing TPM-bound wallet keys (key derivation bound to the Windows TPM; the key is never handed to the agent), agent session tokens (24-hour default lifetime, set per session, owner-revocable), Secret/Note management on Polygon, ECDH encryption, IPFS upload, credit management, and MCP server for AI tool integration. The agent's Hardware Security Module.",
       "url": "https://rootz.global",
       "status": "active"
     }
@@ -152,7 +152,7 @@
     },
     {
       "term": "Measurement Depth (L0–L3)",
-      "definition": "Proof strength stated as a level, never a boolean. L0 none. L1 attested transport. L2 attested silicon (GPU confidential computing attests the platform). L3 measured weights bound to a declared model identity. A weak claim is not a fake claim; depth is disclosed, not implied."
+      "definition": "Proof strength stated as a level, never a boolean. L0 none. L1 attested transport. L2 attested silicon (GPU confidential computing attests the platform). L3 measured weights bound to a declared model identity. A weak claim is not a fake claim; depth is disclosed, not implied. Status today: L1 Demo (running at /origin), L2 Demo (relying-party verifier built against NVIDIA public RIMs, real GPU evidence WIP), L3 Design."
     },
     {
       "term": "Data with Title",

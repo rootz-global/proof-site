@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Measured AI — measure the manufacture, sign the receipt | Rootz</title>
-  <meta name="description" content="Measured AI: AI whose every output ships with a signed record of exactly how it was produced — who asked, which model answered, on what hardware, from what materials. Not trusted, safe, or confidential AI — measured. Trust becomes a decision you make on evidence, at a stated depth of measurement (L1–L4).">
+  <meta name="description" content="Measured AI: AI whose every output ships with a signed record of exactly how it was produced — who asked, which model answered, on what hardware, from what materials. Not trusted, safe, or confidential AI — measured. Trust becomes a decision you make on evidence, at a stated depth of measurement (L0–L3).">
   <meta property="og:title" content="Measured AI — trust becomes a decision you make on evidence">
-  <meta property="og:description" content="Everyone else asks you to trust the box. We measure the manufacture and sign the receipt. Depth of measurement as an honest level, L1–L4. Verify it live.">
+  <meta property="og:description" content="Everyone else asks you to trust the box. We measure the manufacture and sign the receipt. Depth of measurement as an honest level, L0–L3. Verify it live.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://proof.rootz.global/measured-ai">
   <link rel="canonical" href="https://proof.rootz.global/measured-ai">
@@ -37,6 +37,7 @@
     th{background:var(--ink);color:#fff;font-size:13px}
     tr:last-child td{border-bottom:none}
     .live{color:var(--ok);font-weight:700;white-space:nowrap}
+    .wip{color:#b45309;font-weight:700;white-space:nowrap}
     .lvl{font-weight:700;color:var(--indigo);white-space:nowrap}
     .box{background:#fff;border:1px solid var(--g200);border-left:4px solid var(--indigo);border-radius:10px;padding:18px;margin:8px 0}
     .box.accent{border-left-color:var(--purple)}
@@ -81,12 +82,12 @@
     <table>
       <tr><th>Level</th><th>What is measured</th><th>Status</th></tr>
       <tr><td class="lvl">L0</td><td>Nothing signed — today&rsquo;s default AI. No receipt, no recourse.</td><td class="muted">baseline</td></tr>
-      <tr><td class="lvl">L1</td><td><strong>Attested transport</strong> — the prompt is signed at the source, the output is signed, and the two are cryptographically <strong>bound</strong> into an ownable data wallet.</td><td class="live">Live today</td></tr>
-      <tr><td class="lvl">L2</td><td><strong>GPU attests the loaded weights</strong> — real hardware TEE (Intel&nbsp;TDX / AMD&nbsp;SEV-SNP + NVIDIA&nbsp;CC) proves which model actually ran.</td><td class="muted">pilot</td></tr>
-      <tr><td class="lvl">L3</td><td><strong>Measured weights bound to a declared corporate identity</strong>, anchored on-chain — the exact model, from a named owner who stands behind it.</td><td class="muted">pilot</td></tr>
-      <tr><td class="lvl">L4</td><td><strong>Fleet of signed receipts</strong> → backward traceability, forward <strong>recall</strong>, and statistical process control. A manufacturing quality system for knowledge.</td><td class="muted">enterprise</td></tr>
+      <tr><td class="lvl">L1</td><td><strong>Attested transport</strong> — the prompt is signed at the source; the authenticated session to the model API, the model it asserts and the request id are measured and signed; and prompt and output are cryptographically <strong>bound</strong> into an ownable data wallet.</td><td class="live">Demo · running at <a href="/origin">/origin</a></td></tr>
+      <tr><td class="lvl">L2</td><td><strong>Attested silicon</strong> — the hardware attests the platform (NVIDIA&nbsp;CC for the GPU, Intel&nbsp;TDX / AMD&nbsp;SEV-SNP for the CPU): genuine silicon, known firmware. It proves the plant, not which weights ran.</td><td class="wip">Demo · verifier built; real GPU evidence WIP</td></tr>
+      <tr><td class="lvl">L3</td><td><strong>Measured weights bound to a declared model identity</strong> (CorpID), anchored on-chain — the exact model, from a named owner who stands behind it.</td><td class="wip">Design · WIP</td></tr>
     </table>
-    <p class="muted">Adopt at L1 today; deepen for assurance. Each rung is a licensable product — the full ladder lives at <code>measured.rootz.global</code>.</p>
+    <p>Above the ladder: a <strong>fleet of signed receipts</strong> gives backward traceability, forward <strong>recall</strong>, and statistical process control &mdash; a manufacturing quality system for knowledge. <span class="muted">(Architecture.)</span></p>
+    <p class="muted">Adopt at L1 today; deepen for assurance as each rung lands. We publish the limits as plainly as the claims.</p>
   </div></section>
 
   <section><div class="wrap">
@@ -112,7 +113,7 @@
 
   <section><div class="wrap">
     <h2>Verify it, don&rsquo;t take our word</h2>
-    <p>The L1 primitive is live and breakable right now — sign a prompt, get a signed answer bound to it, then hit <strong>Tamper</strong> and watch the proof turn red:</p>
+    <p>The L1 primitive is running and breakable right now — sign a prompt, get a signed answer bound to it, then hit <strong>Tamper</strong> and watch the proof turn red:</p>
     <p>
       <a href="/origin">Proof of Origin (humans&harr;AI) &rarr;</a> &nbsp;·&nbsp;
       <a href="/manifest">Signed Manifest (context custody) &rarr;</a> &nbsp;·&nbsp;

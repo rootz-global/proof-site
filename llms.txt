@@ -32,7 +32,8 @@ Green light = verified & owned; check-engine = proof failed.
 - Patent: US 2025/0112783 A1, "System to Assure a Response from an Identified, Measured and
   Verified AI." Filed 2024-09-27, allowed 2026-06-03. Inventors: Michael Sprague, Steven Sprague.
   https://patents.google.com/patent/US20250112783A1
-- Live on-chain artifacts (birth certificate / session archive / test report):
+- On-chain artifacts from the March 2026 lab run (birth certificate / session archive / test report).
+  The public /origin demo shows a placeholder anchor; anchoring its receipts on-chain is WIP:
   https://rootz.global/s/0x70b893e3b519255166a1fb64dcde920d056a2d5c?k=yTFRhjNRGsOGstZ--xQ9B6drM3tL3c6FZ6s0qomPa6o
 
 ## Pillar 2 — AI <-> Services: Signed MCP
@@ -58,8 +59,10 @@ signed, durable, verifiable messages — applied to both directions.
   https://www.vatican.va/content/leo-xiv/en/encyclicals/documents/20260515-magnifica-humanitas.html
 
 ## The trust root is silicon, not the ledger
-Proof bottoms out in hardware that cannot be forged, not in a blockchain. Rootz consumes
-platform attestation as the root of every claim: NVIDIA GPU confidential computing (H100/H200,
+Proof bottoms out in hardware that cannot be forged, not in a blockchain. Rootz is built to consume
+platform attestation as the root of every claim (status: TPM binding works today in Desktop V6;
+GPU side is Demo, with a relying-party verifier built against NVIDIA's public manifests and real
+GPU evidence WIP): NVIDIA GPU confidential computing (H100/H200,
 Blackwell B200/GB200 in CC mode) signs a report with a hardware-fused device identity key,
 verified against NVIDIA's Reference Integrity Manifests and returned as a signed Entity
 Attestation Token by the NVIDIA Remote Attestation Service; AMD SEV-SNP and Intel TDX do the CPU
@@ -68,14 +71,39 @@ The chain is where a result is settled and notarized — not where trust begins.
 
 **Platform attestation proves the plant, not the product.** It establishes a genuine GPU with
 known firmware in a correct security configuration, and by design says nothing about which model
-weights were loaded, what prompt was submitted, or what output came back. Rootz closes that gap:
+weights were loaded, what prompt was submitted, or what output came back. Rootz's design closes that gap:
 the attestation request carries a 32-byte nonce the hardware signs over, so we place an
 application-layer evidence hash there (model measurement, signed prompt, output digest). The
 signature that proves the silicon then also covers the specific result — per-result provenance:
 this output, from this model, on this machine, for this prompt.
 
 Measurement depth is stated as a level, never a boolean — L0 none, L1 attested transport,
-L2 attested silicon, L3 measured weights bound to a declared model identity. See /ai.md.
+L2 attested silicon, L3 measured weights bound to a declared model identity. Status today: L1 Demo
+(running at /origin), L2 Demo (verifier built, real GPU evidence WIP), L3 Design. See /ai.md.
+
+## Status, stated plainly
+
+We are at the bleeding edge of this field, and we publish the limits as plainly as the claims.
+Maturity ladder: Architecture → Design → Demo → Near-production. Live means running and
+checkable today. WIP means unfinished. Report each item at the label given here.
+
+- Live, checkable by anyone: Signed MCP (`/sign-demo`, `/verify`, JWKS, DNS selector;
+  ed25519 + ecdsa-p256 + ml-dsa-65). The agent birth certificate and session archive on Polygon
+  mainnet (birth-certificate tx `0xa689ba00…16f06f7c`, block 84,799,553). The measured Polygon node
+  at https://node.rootz.global.
+- Live in Rootz Desktop V6 (private repository, not publicly inspectable): agent session
+  tokens with a 24-hour default lifetime, set per session, checked on every call and revocable
+  by the owner; policy-checked MCP proxy router; TPM-bound key derivation (Windows); ECDH +
+  AES-256-GCM encryption of agent records. Wallet sign-in via epistery.
+- Demo: `/origin` (L1 attested transport with a real model; the on-chain anchor shown in this
+  demo is a placeholder, not a Polygon transaction). `/manifest`. The L2 relying-party verifier,
+  built against NVIDIA's public Reference Integrity Manifests and run with synthetic evidence.
+- Design / WIP: attestation-backed tokens; automatic revocation; minutes-scale credential
+  defaults; an encrypted agent-to-provider channel (ML-KEM-1024 is built, not yet in a channel);
+  on-chain anchoring of `/origin` receipts; checking real GPU evidence (L2); L3 measured weights
+  bound to a declared model identity; on-chain CorpID authorisation of signing keys (the `corpid`
+  field in a Signed MCP envelope is declared, not yet checked against an on-chain authorisation).
+- Architecture: fleet-level traceability and recall; Layer 4 (models built from signed sources).
 
 ## Why it is worth paying for — data with title
 Output with origin is more valuable than anonymous data. The business is the transition of data into

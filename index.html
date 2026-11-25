@@ -441,7 +441,7 @@
         <h2 style="text-align:center;">A running implementation, not a demo</h2>
         <p style="text-align:center;max-width:760px;margin:0 auto 1.8rem;color:var(--gray-600);">
             The demos are deliberately breakable so you can watch a proof fail. <strong>Rootz Node</strong> is the
-            other thing — these primitives applied to a real service under real load, with its measurement scope
+            other thing — these primitives applied to a real, public service, with its measurement scope
             published rather than implied.
         </p>
         <div style="border:1px solid var(--gray-200);border-radius:14px;padding:26px;max-width:760px;margin:0 auto;border-top:4px solid var(--primary-blue);">
@@ -523,7 +523,7 @@
         <p style="text-align:center;max-width:720px;margin:0 auto 1.8rem;color:var(--gray-600);">
             Two live demos, running on this server right now — one per pillar. No install, no login.
             Click in, watch the green light, then <strong>break it</strong> and watch it go red. Then see the
-            same primitives carrying a production workload at
+            same primitives carrying a live public service at
             <a href="https://node.rootz.global/" style="color:var(--primary-blue);font-weight:600;">node.rootz.global</a>.
         </p>
         <div class="v2-grid">
@@ -531,7 +531,7 @@
                 <div style="font-size:13px;font-weight:700;color:var(--primary-blue);letter-spacing:.5px;">PILLAR 1 · LIVE DEMO</div>
                 <h3 style="font-size:20px;margin:6px 0 8px;color:var(--dark);">Talk to your LLM &mdash; own the answer</h3>
                 <p style="color:var(--gray-600);">Chat with a real model. Your prompt is <strong>signed in your browser</strong> before it leaves; the answer returns <strong>cryptographically bound to it</strong>. You get a green light &mdash; click it for the full proof, then hit <strong>Tamper</strong> and watch it turn red.</p>
-                <p style="color:var(--gray-600);font-size:.9rem;margin-bottom:1rem;"><strong>Proves:</strong> who asked · which model answered · the answer is bound to your prompt · any alteration is caught.</p>
+                <p style="color:var(--gray-600);font-size:.9rem;margin-bottom:1rem;"><strong>Proves:</strong> who asked · which model answered · the answer is bound to your prompt · any alteration is caught. <strong>Published limit:</strong> the on-chain anchor in this demo is a placeholder, not a Polygon transaction &mdash; anchoring /origin receipts on-chain is WIP.</p>
                 <a href="/origin" style="display:inline-block;background:var(--primary-blue);color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600;">Open the demo &rarr;</a>
             </div>
             <div style="border:1px solid var(--gray-200);border-radius:14px;padding:24px;border-top:4px solid var(--primary-purple);">
@@ -615,37 +615,39 @@
 <section class="proof-section" id="proof-of-origin">
     <div class="proof-content">
         <h2>Pillar 1 — Humans &harr; AI: Proof of Origin</h2>
-        <p style="color:var(--gray-600);margin-bottom:1.2rem;">You sign your prompt; a measured model answers; the output is bound to your prompt and owned by you. The same message-integrity primitive as Signed MCP, applied to the human&ndash;to&ndash;AI direction &mdash; and the guidance below maps to what we already run.</p>
+        <p style="color:var(--gray-600);margin-bottom:1.2rem;">You sign your prompt; a measured model answers; the output is bound to your prompt and owned by you. The same message-integrity primitive as Signed MCP, applied to the human&ndash;to&ndash;AI direction &mdash; and the guidance below maps to what we run today, with what is still in progress labelled plainly.</p>
         <h3 style="font-size:20px;color:var(--dark);margin-bottom:.6rem;">The Five Eyes Said WHAT. We Built HOW.</h3>
         <p>
             The joint guidance from CISA, NSA, UK NCSC, Australia ASD, Canada CCCS,
             and New Zealand NCSC specifies requirements for AI agent security.
-            Every requirement maps to something we&rsquo;ve already built and deployed.
+            Every requirement maps to something we have built. Most of it runs today; what does not is
+            labelled plainly below. We are at the bleeding edge of this field, and we publish the limits as
+            plainly as the claims.
         </p>
 
         <table class="tech-table" style="margin: 1.5rem 0;">
             <tr><th style="background: var(--dark); color: white;">Five Eyes Requires</th><th style="background: var(--dark); color: white;">Rootz Implementation</th><th style="background: var(--dark); color: white;">Status</th></tr>
             <tr><td><strong>Cryptographically verified identity</strong></td>
-                <td>Birth certificate on Polygon. secp256k1 ECDSA. TPM-bound keys.</td>
+                <td>Birth certificate on Polygon. secp256k1 ECDSA. TPM-bound key derivation (Desktop V6, Windows).</td>
                 <td style="color: #34d399; font-weight: 600;">Live</td></tr>
             <tr><td><strong>Short-lived credentials, JIT provisioned</strong></td>
-                <td>Session tokens (5-60 min TTL). Desktop V6 issues and revokes.</td>
-                <td style="color: #34d399; font-weight: 600;">Live</td></tr>
+                <td>Session tokens issued on demand by Desktop V6: 24-hour default lifetime, set per session, checked on every call, revocable by the owner. Minutes-scale defaults: WIP.</td>
+                <td style="color: #34d399; font-weight: 600;">Live (24h default)</td></tr>
             <tr><td><strong>Zero trust between agents</strong></td>
-                <td>Every MCP call policy-checked. No implicit trust from co-membership.</td>
+                <td>Every MCP call routed through the Desktop V6 proxy router is policy-checked (allow, deny, confirm, rate limit). No implicit trust from co-membership.</td>
                 <td style="color: #34d399; font-weight: 600;">Live</td></tr>
             <tr><td><strong>Replace persistent API keys</strong></td>
-                <td>Wallet-based OAuth (epistery challenge/sign/verify). No bearer tokens.</td>
+                <td>Wallet-based sign-in (epistery challenge/sign/verify) in place of long-lived API keys.</td>
                 <td style="color: #34d399; font-weight: 600;">Live</td></tr>
             <tr><td><strong>Encrypt inter-agent communications</strong></td>
-                <td>ECDH + AES-256-GCM. Post-quantum: ML-KEM-1024 + ML-DSA-65.</td>
-                <td style="color: #34d399; font-weight: 600;">Live + PQ</td></tr>
+                <td>ECDH + AES-256-GCM encrypts agent records today (on-chain Notes, archives). Post-quantum: ML-DSA-65 signs every Signed MCP response; ML-KEM-1024 is built in our PQ library. Encrypted agent&ndash;to&ndash;provider channel: WIP.</td>
+                <td style="color: #34d399; font-weight: 600;">Live (records) &middot; <span style="color:#d97706;">channel WIP</span></td></tr>
             <tr><td><strong>Attestation-backed tokens</strong></td>
-                <td>TPM-bound key derivation. Hardware root of trust. Desktop as HSM.</td>
-                <td style="color: #34d399; font-weight: 600;">Live</td></tr>
+                <td>Today: TPM-bound key derivation, with Desktop V6 signing for the agent. Next: session tokens that carry a hardware attestation quote &mdash; WIP.</td>
+                <td style="color: #d97706; font-weight: 600;">Design</td></tr>
             <tr><td><strong>Agent identity lifecycle</strong></td>
-                <td>Provisioning at spawn, scope binding, revalidation, automatic revocation.</td>
-                <td style="color: #34d399; font-weight: 600;">Live</td></tr>
+                <td>Session provisioned per agent, bound to the agent&rsquo;s policy, checked on every call; expires and can be revoked by the owner. Automatic revocation (for example on a policy change): WIP.</td>
+                <td style="color: #34d399; font-weight: 600;">Live &middot; <span style="color:#d97706;">auto-revocation WIP</span></td></tr>
         </table>
 
         <div class="analogy-box">
@@ -655,7 +657,7 @@
                 is &ldquo;the infrastructure gives you one&rdquo; (SPIFFE issuer, cloud IAM, vault).
                 That creates a central policy engine as a single point of failure.
                 Our answer: <strong>the key lives in the owner&rsquo;s hardware (TPM).</strong>
-                No central issuer. No infrastructure dependency. Sovereign.
+                No central issuer. No infrastructure dependency. The owner holds the key.
             </p>
         </div>
 
@@ -690,7 +692,7 @@
             <tr><td><strong>Claim 2:</strong> DAPP + smart contract + blockchain wallet provides signing key; hash recorded on-chain</td>
                 <td>Sovereign Secret on Polygon. V7 contracts. Wallet-derived signing. Merkle root settled on-chain.</td></tr>
             <tr><td><strong>Claims 33-37:</strong> Local trusted hardware (TPM, TEE/TrustZone, Intel ME/vPro) holds private keys and validates signatures; trusted display for consent</td>
-                <td>Desktop V6 with Windows TPM. Key never leaves hardware. Agent gets session token, not key.</td></tr>
+                <td>Desktop V6 with Windows TPM-bound key derivation. The key stays in Desktop. Agent gets session token, not key.</td></tr>
             <tr><td><strong>Claim 6:</strong> Blockchain records hash of every boot/loading step</td>
                 <td>Birth certificate (Note 0) + skill loading (Note 1) + session events &rarr; Merkle chain.</td></tr>
             <tr><td><strong>Claim 10:</strong> Aggregates integrity measurements; binds with signed envelope</td>
@@ -785,7 +787,7 @@
                 <p><strong>US Patent Application 2025/0112783</strong> (filed September 27, 2024; allowed June 3, 2026) &mdash;
                    &ldquo;System to Assure a Response from an Identified, Measured and Verified AI.&rdquo;
                    Filed 19 months before the Five Eyes published the problem.
-                   TEE/TPM-rooted identity. Blockchain settlement. Owner-controlled policy. Running in production.<br>
+                   TEE/TPM-rooted identity. Blockchain settlement. Owner-controlled policy. Demonstrated end to end on Polygon mainnet.<br>
                    <a href="https://patents.google.com/patent/US20250112783A1" target="_blank" rel="noopener">
                    View on Google Patents &rarr;</a></p>
             </div>
@@ -1208,7 +1210,7 @@
         <h2>What Can Be Proven</h2>
 
         <h3>Provable Today</h3>
-        <p>These claims are backed by real cryptography running in production. The math holds or it doesn't.</p>
+        <p>These claims are backed by real cryptography, demonstrated end to end on Polygon mainnet in the March 2026 lab run above. The math holds or it doesn't.</p>
 
         <table class="tech-table" style="margin: 1.5rem 0;">
             <tr><th style="background: var(--dark); color: white;">Claim</th><th style="background: var(--dark); color: white;">How It's Proven</th></tr>
@@ -1339,7 +1341,7 @@
             Proof has to bottom out in something nobody can forge. For Rootz that is the
             silicon &mdash; not the ledger. Modern GPUs, CPUs and endpoints already ship a
             hardware identity fused at manufacture and can sign a report of exactly what
-            they are running. We consume that evidence. The chain is where a result gets
+            they are running. Rootz is built to consume that evidence. The chain is where a result gets
             settled and notarized; it is not where the trust begins.
         </p>
 
@@ -1373,9 +1375,10 @@
             <em>this output, from this model, on this machine, for this prompt.</em>
         </p>
         <p style="opacity:0.8;">
-            <strong>Status:</strong> specified, and Layer 3 above. Endpoint binding via TPM is
-            working today in Rootz Desktop V6; GPU-side evidence adapters are design-stage.
-            We publish what works and what does not.
+            <strong>Status:</strong> Layer 3 above. Endpoint binding via TPM is working today in
+            Rootz Desktop V6. GPU side: Demo &mdash; the relying-party verifier runs today against
+            NVIDIA&rsquo;s public Reference Integrity Manifests with synthetic evidence; checking real
+            GPU evidence is WIP. We publish what works and what does not.
         </p>
     </div>
 </section>
@@ -1391,7 +1394,7 @@
             for everything described on this page.
         </p>
         <p>
-            Desktop V6 is the agent's hardware security module. It holds TPM-sealed signing keys,
+            Desktop V6 is the agent's hardware security module. It holds TPM-bound signing keys,
             manages Sovereign Secrets on Polygon, encrypts content with ECDH + AES-256-GCM,
             uploads to IPFS, handles credit management, and provides an MCP server that
             any AI tool (Claude Code, Cursor, ChatGPT) can connect to.
@@ -1405,7 +1408,7 @@
 
         <h3>What Desktop V6 Provides</h3>
         <ul style="margin: 1rem 0 1rem 1.5rem; line-height: 2;">
-            <li>TPM-sealed wallet keys (hardware-bound, can't be extracted)</li>
+            <li>TPM-bound wallet keys (derived with the Windows TPM; never handed to the agent)</li>
             <li>Secret and Note management on Polygon (V7 contracts)</li>
             <li>ECDH encryption (agent-to-owner, agent-to-provider)</li>
             <li>IPFS upload with automatic encryption (Pinata)</li>
