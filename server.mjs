@@ -86,6 +86,7 @@ const aiMd = loadFile('ai.md');
 const originHtml = loadFile('origin.html');
 const measuredAiHtml = loadFile('measured-ai.html');
 const manifestHtml = loadFile('manifest.html');
+const NOT_FOUND_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Not found | proof.rootz.global</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:640px;margin:4rem auto;padding:0 1rem;color:#1e1b4b}a{color:#4f46e5}</style></head><body><h1>Not found</h1><p>There is no page at this address on proof.rootz.global.</p><ul><li><a href="/">Home: agentic message security</a></li><li><a href="/signed-mcp">Signed MCP</a></li><li><a href="/origin">Proof of Origin demo</a></li><li><a href="/compliance">Five Eyes and NSA mapping</a></li><li><a href="/measured-ai">Measured AI</a></li><li><a href="/ai.md">Brief for AI agents (ai.md)</a> &middot; <a href="/.well-known/ai">/.well-known/ai</a></li></ul></body></html>`;
 
 // --- Proof of Origin (Pillar 1) binder: persisted P-256 identity + model call ---
 const BINDER = await Binder.load(join(__dirname, '.binder_keys.json'));
@@ -119,6 +120,7 @@ function logHit(req, page, extra) {
     ip: req.headers['x-forwarded-for'] || req.socket.remoteAddress || '',
     ua: req.headers['user-agent'] || '',
     ref: req.headers['referer'] || '',
+    ...(req.rawUrl ? { query: req.rawUrl.slice(req.rawUrl.indexOf('?')) } : {}),
     ...extra
   };
   try {
@@ -137,6 +139,14 @@ function isBot(ua) {
 const server = createServer((req, res) => {
   const ua = req.headers['user-agent'] || '';
   const bot = isBot(ua);
+
+  // Route on the path alone: /tour?src=linkedin is /tour. The query is kept for the hit log.
+  // /stats reads its key from the query, so it is left as it was.
+  {
+    const qi = req.url.indexOf('?');
+    const p = qi === -1 ? req.url : req.url.slice(0, qi);
+    if (qi !== -1 && p !== '/stats' && p !== '/stats/') { req.rawUrl = req.url; req.url = p || '/'; }
+  }
 
   // Analytics beacon endpoint
   if (req.method === 'POST' && req.url === '/hit') {
@@ -219,6 +229,24 @@ const server = createServer((req, res) => {
   // Public verifier — POST { object, envelope } -> { valid, reasons, algs }
   // Resolves keys for proof's own keyset, OR fetches the issuer's published JWKS
   // (restricted to *.rootz.global to prevent SSRF; cached 10 min).
+  // GET /verify: tell an agent (or a person) how to use the verifier instead of serving the home page.
+  if ((req.method === 'GET' || req.method === 'HEAD') && (req.url === '/verify' || req.url === '/verify/')) {
+    logHit(req, '/verify', { bot });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=3600' });
+    res.end(JSON.stringify({
+      endpoint: 'https://proof.rootz.global/verify',
+      method: 'POST',
+      contentType: 'application/json',
+      body: { object: '<the signed MCP result>', envelope: '<its _meta["rootz.global/sig"] envelope>' },
+      returns: '{ valid, reasons, algs, resolvedVia }',
+      sample: 'https://proof.rootz.global/sign-demo (a freshly signed object + envelope to paste in)',
+      keys: 'https://proof.rootz.global/.well-known/mcp-jwks.json',
+      issuers: 'Resolves proof.rootz.global keys, or the published JWKS of any *.rootz.global issuer.',
+      explainer: 'https://proof.rootz.global/signed-mcp'
+    }, null, 2));
+    return;
+  }
+
   if (req.method === 'POST' && req.url === '/verify') {
     readJsonBody(req, res, async (data) => {
       logHit(req, '/verify', { bot });
@@ -477,12 +505,20 @@ const server = createServer((req, res) => {
     return;
   }
 
-  // Serve index.html for everything else
-  res.writeHead(200, {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'public, max-age=3600',
-  });
-  res.end(indexHtml);
+  // Home
+  if (req.url === '/' || req.url === '/index.html') {
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    });
+    res.end(indexHtml);
+    return;
+  }
+
+  // Anything else is a real 404. Serving the home page with a 200 told agents that guessed
+  // URLs (/nist, /about, /evidence...) existed and all said the same thing.
+  res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
+  res.end(NOT_FOUND_HTML);
 });
 
 server.listen(PORT, () => {

@@ -2,14 +2,14 @@
   "$schema": "https://rootz.global/ai/schemas/ai-discovery-v1.2.json",
   "specVersion": "1.2.0",
   "schemaVersion": "2026-03",
-  "generated": "2026-05-26T00:00:00Z",
+  "generated": "2026-12-08T00:00:00Z",
   "organization": {
     "name": "Rootz Corp",
     "domain": "rootz.global",
     "digitalName": "0xD36AAf65a91bB7dc69942cF6B6d1dBa4Ef171664",
     "blockchain": "Polygon",
     "tagline": "AI with Proof of Origin",
-    "mission": "Every AI output should have a provable origin — who authorized the agent, what model answered, when it happened. Patent-protected (US 2025/0112783). Post-quantum ready. Five Eyes aligned.",
+    "mission": "Every AI output should have a provable origin: who authorized the agent, what model answered, when it happened. Rootz makes the messages in an AI interaction provable (signed, verifiable and durable at every hop) independent of the transport that carried them.",
     "contact": "discover@rootz.global",
     "sector": [
       "AI",
@@ -47,16 +47,16 @@
   "site": {
     "name": "Proof of Origin",
     "domain": "proof.rootz.global",
-    "type": "research",
-    "description": "Documentation and live demonstration of AI agents with birth certificates, cryptographic audit chains, and signed session archives on the Polygon blockchain. Built on Morpheus decentralized inference.",
+    "type": "product",
+    "description": "Agentic message security, with live demonstrations of both pillars: Proof of Origin (the user signs the prompt, a measured model answers, and the output is bound to that prompt in a signed receipt the user owns) and Signed MCP (DKIM-style signatures on MCP responses and tool definitions). Includes a public verifier, published keys and on-chain artifacts. Limits are published as plainly as claims: see the maturity block and https://proof.rootz.global/ai.md.",
     "primaryLanguage": "en",
     "topics": [
       "ai-agent-identity",
       "proof-of-origin",
       "birth-certificate",
       "signed-inference",
-      "decentralized-ai",
-      "morpheus",
+      "signed-mcp",
+      "agentic-message-security",
       "trusted-computing",
       "blockchain-attestation",
       "data-wallet"
@@ -94,7 +94,7 @@
     "format": "application/json"
   },
   "technology": {
-    "description": "Morpheus AI agent as a Rootz data wallet — every inference call signed, hash-linked, and settled on-chain",
+    "description": "The March 2026 lab run: an AI agent as a Rootz data wallet (model kimi-k2.5 via Morpheus inference), with every inference call signed, hash-linked and settled on-chain. Signed MCP is model- and provider-independent.",
     "stack": [
       "TypeScript",
       "Node.js",
@@ -121,13 +121,13 @@
     "filed": "2024-09-27",
     "published": "2025-04-03",
     "allowed": "2026-06-03",
-    "status": "Notice of Allowance (issue fee due 2026-08-28)",
+    "status": "Allowed 2026-06-03",
     "inventors": ["Michael Sprague", "Steven Sprague"],
     "assignee": "Sproquet Corp (Rootz-licensed)",
     "url": "https://patents.google.com/patent/US20250112783A1"
   },
   "compliance": {
-    "fiveEyesAligned": true,
+    "fiveEyesMapping": { "map": "https://proof.rootz.global/compliance", "note": "Mapped requirement by requirement, each with a status (Live or Design). A level per requirement, not a yes/no." },
     "guidanceDate": "2026-04-30",
     "guidanceTitle": "Careful Adoption of Agentic AI Services",
     "guidanceAuthors": ["CISA", "NSA", "UK NCSC", "Australia ASD", "Canada CCCS", "New Zealand NCSC"],
@@ -244,6 +244,7 @@
     "rootzGlobal": "https://rootz.global/.well-known/ai",
     "aiDiscoveryStandard": "https://rootz.global/ai/standard.md",
     "morpheus": "https://mor.org",
+    "birthCertificateTxSignedReading": "https://node.rootz.global/tx/84799553/0xa689ba006882b0ee1fae319de9ac3362960d4e1ecb7777686891ba9d16f06f7c",
     "polygonscan": "https://polygonscan.com/address/0x70b893e3b519255166a1fb64dcde920d056a2d5c"
   }
 }
