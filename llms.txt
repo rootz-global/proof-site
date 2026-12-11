@@ -116,6 +116,7 @@ collection is required.
 Revenue: licensing (the signing layer, the verifier, the Measured AI certification mark) plus
 transactional (per-record and per-transaction signing and verification, marginal cost near zero, value
 scaling with the consequence of the decision). A higher-quality AI factory earns more than a generic one.
+The mark certifies that an output carries a checkable record of how it was made. It is not an audit of whether the output is correct.
 
 ## Machine endpoints
 - /ai.md   — this brief, Markdown

@@ -155,6 +155,7 @@ transition creates value for any customer, in any vertical, without us having to
 mark, licensed to platforms, data centers and enterprises; and *transactional* — per-record and
 per-transaction signing and verification, marginal cost near zero, value scaling with the consequence
 of the decision the record supports. A higher-quality AI factory earns more than a generic one.
+The mark certifies that an output carries a checkable record of how it was made. It is not an audit of whether the output is correct.
 
 ## Status, stated plainly
 
