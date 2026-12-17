@@ -77,6 +77,11 @@ const techHtml = loadFile('tech.html');
 const tourHtml = loadFile('tour.html');
 const routerTourHtml = loadFile('router-tour.html');
 const complianceHtml = loadFile('compliance.html');
+// Evidence maps: one status per requirement, same format as /compliance.
+const MAP_PAGES = {
+  '/nist-agent-identity': loadFile('nist-agent-identity.html'),
+  '/eu-ai-act-and-iso-42001': loadFile('eu-ai-act-and-iso-42001.html'),
+};
 const wellKnownAi = loadFile('well-known-ai.json');
 const sitemapXml = loadFile('sitemap.xml');
 const llmsTxt = loadFile('llms.txt');
@@ -86,7 +91,7 @@ const aiMd = loadFile('ai.md');
 const originHtml = loadFile('origin.html');
 const measuredAiHtml = loadFile('measured-ai.html');
 const manifestHtml = loadFile('manifest.html');
-const NOT_FOUND_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Not found | proof.rootz.global</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:640px;margin:4rem auto;padding:0 1rem;color:#1e1b4b}a{color:#4f46e5}</style></head><body><h1>Not found</h1><p>There is no page at this address on proof.rootz.global.</p><ul><li><a href="/">Home: agentic message security</a></li><li><a href="/signed-mcp">Signed MCP</a></li><li><a href="/origin">Proof of Origin demo</a></li><li><a href="/compliance">Five Eyes and NSA mapping</a></li><li><a href="/measured-ai">Measured AI</a></li><li><a href="/ai.md">Brief for AI agents (ai.md)</a> &middot; <a href="/.well-known/ai">/.well-known/ai</a></li></ul></body></html>`;
+const NOT_FOUND_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Not found | proof.rootz.global</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:640px;margin:4rem auto;padding:0 1rem;color:#1e1b4b}a{color:#4f46e5}</style></head><body><h1>Not found</h1><p>There is no page at this address on proof.rootz.global.</p><ul><li><a href="/">Home: agentic message security</a></li><li><a href="/signed-mcp">Signed MCP</a></li><li><a href="/origin">Proof of Origin demo</a></li><li><a href="/compliance">Five Eyes and NSA mapping</a></li><li><a href="/nist-agent-identity">NIST agent identity tenets</a></li><li><a href="/eu-ai-act-and-iso-42001">EU AI Act and ISO 42001</a></li><li><a href="/measured-ai">Measured AI</a></li><li><a href="/ai.md">Brief for AI agents (ai.md)</a> &middot; <a href="/.well-known/ai">/.well-known/ai</a></li></ul></body></html>`;
 
 // --- Proof of Origin (Pillar 1) binder: persisted P-256 identity + model call ---
 const BINDER = await Binder.load(join(__dirname, '.binder_keys.json'));
@@ -486,6 +491,14 @@ const server = createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(indexHtml); // fallback to index until compliance.html is built
     }
+    return;
+  }
+
+  // NIST and EU AI Act / ISO 42001 evidence maps
+  const mapPage = MAP_PAGES[req.url.replace(/\/$/, '')];
+  if (mapPage && (req.method === 'GET' || req.method === 'HEAD')) {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    res.end(req.method === 'HEAD' ? undefined : mapPage);
     return;
   }
 

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NIST&#x27;s ten design tenets for agent identity, mapped to running code | Rootz</title>
+  <meta name="description" content="NIST&#x27;s ten design tenets for AI agent identity management, each mapped to what Rootz runs today, its status, and where to check it: agent keys, delegation, signed mandates, human approval and tamper-evident evidence.">
+  <meta property="og:title" content="NIST&#x27;s ten design tenets for agent identity, mapped to running code | Rootz">
+  <meta property="og:description" content="NIST&#x27;s ten design tenets for AI agent identity management, each mapped to what Rootz runs today, its status, and where to check it: agent keys, delegation, signed mandates, human approval and tamper-evident evidence.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://proof.rootz.global/nist-agent-identity">
+  <link rel="canonical" href="https://proof.rootz.global/nist-agent-identity">
+  <link rel="ai-discovery" type="application/json" href="/.well-known/ai" title="AI Discovery — Proof of Origin">
+  <link rel="alternate" type="text/markdown" href="/ai.md" title="AI brief (Markdown)">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What are NIST's design tenets for AI agent identity?", "acceptedAnswer": {"@type": "Answer", "text": "Ten tenets published October 27, 2026: distinct agent identification; linking, delegation and attenuation; least and zero standing privilege; short-lived, revocable authorization; human-in-the-loop triggers; mandates and constraints; policy kept separate from reasoning; deterministic access decisions; continuous monitoring; and immutable evidence."}}, {"@type": "Question", "name": "How does Rootz map to NIST's agent identity tenets?", "acceptedAnswer": {"@type": "Answer", "text": "Rootz runs working code against nine of the ten, with a status for each. The gap is continuous monitoring with thresholds for each agent."}}]}</script>
+  <style>
+    :root{--ink:#1e1b4b;--indigo:#4f46e5;--purple:#7c3aed;--cyan:#06b6d4;--bg:#f8fafc;--card:#fff;--g100:#f3f4f6;--g200:#e5e7eb;--g300:#d1d5db;--g600:#4b5563;--g900:#111827;--ok:#059669}
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--g900);line-height:1.6}
+    .wrap{max-width:920px;margin:0 auto;padding:0 20px}
+    nav{position:sticky;top:0;z-index:50;background:rgba(30,27,75,.97);backdrop-filter:blur(6px);border-bottom:1px solid rgba(255,255,255,.12)}
+    nav .wrap{display:flex;align-items:center;gap:20px;padding:11px 20px}
+    nav a{color:rgba(255,255,255,.85);text-decoration:none;font-size:14px}
+    nav a.brand{color:#fff;font-weight:700}
+    nav a.cta{margin-left:auto;background:var(--indigo);color:#fff;padding:7px 14px;border-radius:8px}
+    header{background:linear-gradient(135deg,var(--ink),var(--purple));color:#fff;padding:60px 0 52px}
+    header .tag{display:inline-block;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:4px 12px;border-radius:999px;font-size:13px;margin-bottom:18px}
+    header h1{font-size:38px;line-height:1.15;margin-bottom:14px}
+    header p{font-size:18px;opacity:.92;max-width:720px}
+    section{padding:42px 0;border-bottom:1px solid var(--g200)}
+    h2{font-size:25px;margin-bottom:14px;color:var(--ink)}
+    p{margin-bottom:14px}
+    .lead{font-size:18px;color:var(--g600)}
+    table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:14px;background:#fff;border:1px solid var(--g200);border-radius:10px;overflow:hidden}
+    th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--g200);vertical-align:top}
+    th{background:var(--ink);color:#fff;font-size:13px}
+    tr:last-child td{border-bottom:none}
+    .live{color:var(--ok);font-weight:700;white-space:nowrap}
+    .wip{color:#b45309;font-weight:700;white-space:nowrap}
+    .box{background:#fff;border:1px solid var(--g200);border-left:4px solid var(--indigo);border-radius:10px;padding:18px;margin:8px 0}
+    code{background:var(--g100);padding:2px 6px;border-radius:5px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+    a{color:var(--indigo)}
+    .pill{display:inline-block;background:var(--g100);border:1px solid var(--g200);border-radius:999px;padding:3px 10px;font-size:12px;margin:2px}
+    footer{padding:34px 0;color:var(--g600);font-size:14px}
+    .tw{overflow-x:auto}
+    .tw table{min-width:760px}
+    @media(max-width:680px){header h1{font-size:28px}nav a:not(.brand):not(.cta){display:none}}
+  </style>
+</head>
+<body>
+  <nav><div class="wrap">
+    <a class="brand" href="/">Rootz · Proof</a>
+    <a href="/#proof-of-origin">Proof of Origin</a>
+    <a href="/signed-mcp">Signed MCP</a>
+    <a href="/tour">How it works</a>
+    <a href="/ai.md">For AI</a>
+    <a class="cta" href="mailto:discover@rootz.global">Talk to us</a>
+  </div></nav>
+
+  <header><div class="wrap">
+    <span class="tag">AI agent identity &middot; NIST design tenets</span>
+    <h1>NIST&rsquo;s ten tenets for agent identity, mapped to running code</h1>
+    <p>On October 27, 2026, NIST published ten design tenets for AI agent identity, the guideposts for its upcoming agentic demonstrations. Rootz runs working code against nine of them. Here is each tenet, what is built, its status today, and where you can check it.</p>
+  </div></header>
+
+  <section><div class="wrap">
+<h2>Tenet by tenet</h2>
+<div class="tw"><table>
+<tr><th>#</th><th>NIST tenet (summarized)</th><th>What Rootz runs</th><th>Status</th><th>Check it</th></tr>
+<tr><td>1</td><td><strong>Distinct agent identification.</strong> A unique, cryptographically verifiable identity for each agent, ideally bound to its workload and environment.</td><td>The Rootz AI front door is an agent with its own signing key, and it signs every answer it gives. Rootz Receipts binds an agent session to the machine it ran on, measured by the TPM, on Windows hardware.</td><td><span class="live">Live</span><br><span class="wip" style="white-space:normal">Machine binding: Windows today</span></td><td><a href="https://rootz.global/mcp">Rootz AI front door</a><br><a href="/.well-known/mcp-jwks.json">Published signing keys</a></td></tr>
+<tr><td>2</td><td><strong>Linking, delegation and attenuation.</strong> The agent stays linked to whoever started it, and authority narrows as it passes down.</td><td>The company's board-governed root authorizes a key on Ethereum, and that key signs for the company. The Rootz delegation credential refuses any scope wider than its parent's.</td><td><span class="live">Live for one step</span><br><span class="wip" style="white-space:normal">Multi-step chains: design</span></td><td><a href="https://corpid.rootz.global/hello">Follow a live authority chain</a></td></tr>
+<tr><td>3</td><td><strong>Least and zero standing privilege.</strong> An idle agent holds no rights.</td><td>A coding agent has no authority to write until a person signs an instruction naming the repository and scope. Writes outside it are refused, and the refusal is signed.</td><td><span class="live">Live for coding agents</span></td><td>Code available to reviewers on request: discover@rootz.global</td></tr>
+<tr><td>4</td><td><strong>Short-lived, revocable authorization.</strong> Expiring access, checked at runtime.</td><td>Delegations last 15 minutes by default, and the check refuses if revocation cannot be read. Signed instructions carry an expiry. Rootz Receipts refuses a request when the live controls no longer match the ones the session was authorized under.</td><td><span class="live">Live</span><br><span class="wip" style="white-space:normal">Desktop sessions default to 24 hours; minutes-scale: WIP</span></td><td><a href="/compliance">Session status, row by row</a><br>Code available to reviewers on request: discover@rootz.global</td></tr>
+<tr><td>5</td><td><strong>Human-in-the-loop triggers.</strong> Risk sends a decision to the right person.</td><td>A policy can require a named officer to approve an agent&rsquo;s call before it runs. The approval is signed with hardware-backed sign-in and appears in the receipt.</td><td><span class="live">Live</span><br><span class="wip" style="white-space:normal">Design against approval fatigue: not yet</span></td><td><a href="https://receipts.rootz.global/verify">Receipt verifier</a></td></tr>
+<tr><td>6</td><td><strong>Mandates and constraints.</strong> The originator signs a statement of intended outcome and limits.</td><td>The signed instruction states goal, scope, constraints and expiry. It is signed with a key held in the Mac Secure Enclave and checked before each write.</td><td><span class="live">Live: goal, scope, expiry</span><br><span class="wip" style="white-space:normal">Automatic enforcement of free-text constraints: WIP</span></td><td>Code available to reviewers on request: discover@rootz.global</td></tr>
+<tr><td>7</td><td><strong>Policy kept separate from reasoning.</strong> Guardrails alone are insufficient.</td><td>The check runs outside the model. Only a signed instruction counts as an instruction; everything else the agent reads is data, recorded as an input.</td><td><span class="live">Live for coding agents</span></td><td>Code available to reviewers on request: discover@rootz.global</td></tr>
+<tr><td>8</td><td><strong>Deterministic access decisions.</strong> Model scores cannot be the main mechanism.</td><td>Fixed policy decides: allow, deny, confirm or rate-limit. No model score is consulted.</td><td><span class="live">Live</span></td><td><a href="/compliance">Router policy, described</a><br><a href="/router">How the router works</a></td></tr>
+<tr><td>9</td><td><strong>Continuous monitoring</strong> with thresholds for each agent.</td><td>Every governed call is checked as it happens. Thresholds that learn how one agent normally behaves are not built.</td><td><span class="wip">Gap</span></td><td>&mdash;</td></tr>
+<tr><td>10</td><td><strong>Immutable evidence.</strong> An append-only, tamper-evident record, independent of the agent.</td><td>Origin receipts place each event in a signed Merkle tree (RFC 9162). Change one entry and its proof fails. A receipt&rsquo;s integrity checks offline; who authorized it is read from the public chain.</td><td><span class="live">Live</span></td><td><a href="https://receipts.rootz.global/verify">Verify a receipt</a></td></tr>
+</table></div>
+  </div></section>
+
+  <section><div class="wrap">
+<h2>What ties them together</h2>
+<div class="box"><p>Most of the ten tenets ask one thing: when an agent acts, can someone else tell who authorized it, under what limits, and what happened?</p><p style="margin-bottom:0;"><strong>Rootz answers inside the message.</strong> The instruction is signed, the authority leads back to the company&rsquo;s own root, and the record travels with the result.</p></div>
+  </div></section>
+
+  <section><div class="wrap">
+<h2>Sources and scope</h2>
+<p><a href="https://www.nist.gov/blogs/cybersecurity-insights/design-tenets-agent-identity-management-systems">NIST: Design Tenets for Agent Identity Management Systems</a> (Booth, Fisher, Galluzzo and Clancy). Tenets are summarized here; read the original for the full text. Status checked December 17, 2026.</p>
+<p>Rootz has submitted comments to NIST on agent identity in 2026. <a href="https://government.rootz.global/verify/nist-nccoe-2026-11/ai.md">Have your AI check that our filings are the ones we signed</a>. This mapping is Rootz&rsquo;s own; NIST has not reviewed it. See also the <a href="/compliance">Five Eyes and NSA map</a> and the <a href="/eu-ai-act-and-iso-42001">EU AI Act and ISO 42001 map</a>.</p>
+  </div></section>
+
+  <footer><div class="wrap">
+    Rootz Corp · Patent <a href="https://patents.google.com/patent/US20250112783A1">US 2025/0112783 A1</a> · For machines: <a href="/ai.md">/ai.md</a> · <a href="/ai.json">/ai.json</a> · contact discover@rootz.global
+  </div></footer>
+</body>
+</html>

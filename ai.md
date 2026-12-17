@@ -157,6 +157,11 @@ per-transaction signing and verification, marginal cost near zero, value scaling
 of the decision the record supports. A higher-quality AI factory earns more than a generic one.
 The mark certifies that an output carries a checkable record of how it was made. It is not an audit of whether the output is correct.
 
+## Evidence maps: standards and regulation
+- NIST's ten design tenets for AI agent identity, mapped to running code with a status for each: https://proof.rootz.global/nist-agent-identity
+- EU AI Act (Art. 50(2), 12, 26(6)) and ISO/IEC 42001. Rootz helps you become compliant, and prove it: https://proof.rootz.global/eu-ai-act-and-iso-42001
+- Five Eyes "Careful Adoption of Agentic AI Services" and the NSA MCP notice: https://proof.rootz.global/compliance
+
 ## Status, stated plainly
 
 We are at the bleeding edge of this field, and we publish the limits as plainly as the claims.
