@@ -39,13 +39,13 @@
     },
     {
       "name": "Secure Channel",
-      "description": "Three-layer signed communication between AI agents and inference providers. Layer 1: agent signs prompts (working). Layer 2: provider signs responses (patch ready). Layer 3: ECDH encrypted channel bound to hardware attestation — NVIDIA GPU Entity Attestation Token via NRAS, AMD SEV-SNP, OCI instance principal, or TPM quote (designed).",
+      "description": "Three-layer signed communication between AI agents and inference providers. Layer 1: agent signs prompts (working). Layer 2: provider signs responses (patch ready). Layer 3: ECDH encrypted channel bound to hardware attestation — NVIDIA GPU Entity Attestation Token via NRAS, AMD SEV-SNP, OCI instance principal, or TPM quote (hardware attestation verifier: demo; real GPU evidence WIP; encrypted channel: designed).",
       "status": "active"
     },
     {
       "name": "Hardware Attestation Binding",
       "description": "Binds an AI workload to the silicon that ran it. Platform attestation proves the plant, not the product: it establishes a genuine GPU with known firmware in a correct security configuration, and by design says nothing about model weights, prompt, or output. Rootz places an application-layer evidence hash (model measurement, signed prompt, output digest) into the 32-byte attestation nonce the hardware signs over, so the same signature that proves the silicon also covers the specific result. Turns platform attestation into per-result provenance.",
-      "status": "designed",
+      "status": "demo",
       "technology": [
         "NVIDIA Attestation SDK (NVAT)",
         "NVIDIA Remote Attestation Service (NRAS)",

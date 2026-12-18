@@ -379,10 +379,10 @@ graph LR
     <div class="diagram-container">
         <pre class="mermaid">
 graph BT
-    L1["Layer 1: Agent-Side Signing<br/>Agent signs prompt hashes, hashes responses<br/>Hash-links every action, settles Merkle root<br/>STATUS: WORKING"]
+    L1["Layer 1: Agent-Side Signing<br/>Agent signs prompt hashes, hashes responses<br/>Hash-links every action, settles Merkle root<br/>STATUS: DEMO, RUNNING · ladder L1"]
     L2["Layer 2: Provider-Side Signing<br/>Provider signs responses with registered wallet<br/>Bilateral proof of conversation<br/>STATUS: PATCH READY"]
-    L3["Layer 3: Encrypted Channel<br/>ECDH key exchange, AES-256-GCM encryption<br/>TEE attestation proves the enclave<br/>STATUS: DESIGNED"]
-    L4["Layer 4: Model Provenance<br/>Model built from signed training data<br/>Weight hashes, build attestation (TCG RIM)<br/>STATUS: SPEC PHASE"]
+    L3["Layer 3: Encrypted Channel<br/>ECDH key exchange, AES-256-GCM encryption<br/>TEE attestation proves the enclave<br/>STATUS: DEMO, real GPU evidence WIP · ladder L2"]
+    L4["Layer 4: Model Provenance<br/>Model built from signed training data<br/>Weight hashes, build attestation (TCG RIM)<br/>STATUS: DESIGN, WIP · ladder L3"]
 
     L1 --> L2
     L2 --> L3

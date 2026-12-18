@@ -25,7 +25,7 @@
       {
         "id": "proof-of-origin",
         "name": "Humans <-> AI: Proof of Origin",
-        "summary": "The user signs the prompt at the source; a measured model answers; the output is bound to that prompt and owned by the user. A certificate of authenticity AND ownership of AI output.",
+        "summary": "The user signs the prompt at the source; the model answers (at L1, the model the service reports); the output is bound to that prompt and owned by the user. A certificate of authenticity AND ownership of AI output.",
         "patent": "US 2025/0112783 A1",
         "explainer": "https://proof.rootz.global/tour"
       },
@@ -48,7 +48,7 @@
     "name": "Proof of Origin",
     "domain": "proof.rootz.global",
     "type": "product",
-    "description": "Agentic message security, with live demonstrations of both pillars: Proof of Origin (the user signs the prompt, a measured model answers, and the output is bound to that prompt in a signed receipt the user owns) and Signed MCP (DKIM-style signatures on MCP responses and tool definitions). Includes a public verifier, published keys and on-chain artifacts. Limits are published as plainly as claims: see the maturity block and https://proof.rootz.global/ai.md.",
+    "description": "Agentic message security, with live demonstrations of both pillars: Proof of Origin (the user signs the prompt, the model answers, and the output is bound to that prompt in a signed receipt the user owns) and Signed MCP (DKIM-style signatures on MCP responses and tool definitions). Includes a public verifier, published keys and on-chain artifacts. Limits are published as plainly as claims: see the maturity block and https://proof.rootz.global/ai.md.",
     "primaryLanguage": "en",
     "topics": [
       "ai-agent-identity",

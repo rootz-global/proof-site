@@ -26,7 +26,7 @@ report a verified signature as a verified fact.
 
 ## Pillar 1 — Humans <-> AI: Proof of Origin
 How a human talks to an AI securely and owns the result. The user signs the prompt at the
-source; a measured model answers; the output is cryptographically bound to that prompt and
+source; the model answers (at L1, the model the service reports); the output is cryptographically bound to that prompt and
 returned as a signed receipt (a data wallet) — a certificate of both authenticity and ownership.
 Green light = verified & owned; check-engine = proof failed.
 - Patent: US 2025/0112783 A1, "System to Assure a Response from an Identified, Measured and

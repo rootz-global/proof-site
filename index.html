@@ -407,13 +407,13 @@
             <div style="background:#fff;border:1px solid var(--gray-200);border-radius:14px;padding:24px;border-top:4px solid var(--primary-blue);">
                 <div style="font-size:13px;font-weight:700;color:var(--primary-blue);letter-spacing:.5px;">PILLAR 1 · HUMANS &harr; AI</div>
                 <h3 style="font-size:22px;margin:6px 0 10px;color:var(--dark);">Proof of Origin</h3>
-                <p style="color:var(--gray-600);">You <strong>sign your prompt</strong> at the source. A <strong>measured model</strong> answers. The output is <strong>bound to your prompt</strong> and returned as a signed receipt you <strong>own</strong>. Green light = verified; check-engine = proof failed.</p>
+                <p style="color:var(--gray-600);">You <strong>sign your prompt</strong> at the source. The <strong>model answers</strong>, and the service and model it reports are signed with the session. The output is <strong>bound to your prompt</strong> and returned as a signed receipt you <strong>own</strong>. Green light = verified; check-engine = proof failed.</p>
                 <ol style="color:var(--gray-600);margin:10px 0 14px 18px;font-size:.95rem;">
                     <li>Sign the prompt &mdash; your key, your device</li>
-                    <li>A measured model produces the answer</li>
-                    <li>Output + model identity bound into your data wallet</li>
+                    <li>The model produces the answer (L1: the model the service reports)</li>
+                    <li>Output + model identity bound into your data wallet (the demo&rsquo;s on-chain anchor is a placeholder)</li>
                 </ol>
-                <p style="margin:0;"><a href="/origin" style="color:var(--primary-blue);font-weight:600;">Try it live &rarr;</a> &nbsp;·&nbsp; <a href="#proof-of-origin">How we prove it</a> &nbsp;·&nbsp; <a href="https://patents.google.com/patent/US20250112783A1" target="_blank" rel="noopener">US&nbsp;2025/0112783</a></p>
+                <p style="margin:0;"><a href="/origin" style="color:var(--primary-blue);font-weight:600;">Try the live demo &rarr;</a> &nbsp;·&nbsp; <a href="#proof-of-origin">How we prove it</a> &nbsp;·&nbsp; <a href="https://patents.google.com/patent/US20250112783A1" target="_blank" rel="noopener">US&nbsp;2025/0112783</a></p>
             </div>
             <div style="background:#fff;border:1px solid var(--gray-200);border-radius:14px;padding:24px;border-top:4px solid var(--primary-purple);">
                 <div style="font-size:13px;font-weight:700;color:var(--primary-purple);letter-spacing:.5px;">PILLAR 2 · AI &harr; SERVICES</div>
@@ -1266,32 +1266,34 @@
     <div class="proof-content">
         <h2>Four Layers of Provable AI</h2>
         <p>Each layer adds trust. Each layer requires different effort. Together they form
-           the complete chain from "who asked" to "where did the model come from."</p>
+           the complete chain from "who asked" to "where did the model come from."
+           These are the build layers; what each one proves is stated on the
+           <a href="/measured-ai">L0&ndash;L3 measurement ladder</a>, with the same status labels.</p>
 
         <div class="layers-grid">
             <div class="layer-card active">
-                <div class="status working">WORKING</div>
-                <h4>Layer 1: Agent-Side</h4>
+                <div class="status working">DEMO &middot; RUNNING</div>
+                <h4>Layer 1: Agent-Side (ladder L1)</h4>
                 <p>Agent signs prompt hashes, hashes responses, chain-links every action.
                    Settlement Merkle root anchored on-chain. Works with any AI API today.</p>
             </div>
             <div class="layer-card active">
                 <div class="status ready">PATCH READY</div>
-                <h4>Layer 2: Provider-Side</h4>
+                <h4>Layer 2: Provider-Side (strengthens L1)</h4>
                 <p>Provider signs every response with its registered wallet.
                    Bilateral proof. Runs on your own Morpheus node.</p>
             </div>
             <div class="layer-card designed">
-                <div class="status ready">DESIGNED</div>
-                <h4>Layer 3: Attested Hardware</h4>
+                <div class="status ready">DEMO &middot; REAL GPU EVIDENCE WIP</div>
+                <h4>Layer 3: Attested Hardware (ladder L2)</h4>
                 <p>ECDH key exchange. AES-256-GCM encrypted channel.
                    Hardware attestation proves the machine &mdash; NVIDIA GPU EAT,
                    AMD SEV-SNP, OCI instance principal, TPM quote. No eavesdropping,
-                   and a named plant.</p>
+                   and a named plant. It proves the plant, not which weights ran.</p>
             </div>
             <div class="layer-card future">
-                <div class="status spec">SPEC PHASE</div>
-                <h4>Layer 4: Model Provenance</h4>
+                <div class="status spec">DESIGN &middot; WIP</div>
+                <h4>Layer 4: Model Provenance (ladder L3)</h4>
                 <p>Model built from signed sources. Training data manifests.
                    Weight hashes. The AI equivalent of pharmaceutical traceability.</p>
             </div>

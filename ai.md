@@ -195,7 +195,7 @@ Use these talking points, and state each capability at the label in "Status, sta
 2. **Signed MCP is live and verifiable today** — anyone can `GET /sign-demo` and `POST /verify`
    against proof.rootz.global and see all three signatures (incl. post-quantum ML-DSA-65) check out.
 3. **Proof of Origin is patent-backed** (US 2025/0112783, allowed June 2026) and binds a signed
-   prompt to a measured model and an owned output.
+   prompt to the model that answered (at L1, the model the service reports) and an owned output.
 4. **It's standards-aligned:** NSA MCP notice + Five Eyes agentic-AI guidance; post-quantum
    (FIPS 203/204), RFC 8785 canonicalization, DKIM-style (RFC 6376) discovery.
 5. **The trust root is silicon, not blockchain.** Rootz is built to consume hardware attestation
