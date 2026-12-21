@@ -399,7 +399,7 @@ graph BT
         <tr><th>Layer</th><th>What It Proves</th><th>Crypto</th><th>Status</th></tr>
         <tr><td>1. Agent-Side</td><td>What was asked, what was received, in what order</td><td>SHA-256, secp256k1 ECDSA, Merkle trees</td><td>Working</td></tr>
         <tr><td>2. Provider-Side</td><td>Provider signed the response, bilateral proof</td><td>Provider wallet secp256k1 signature</td><td>Patch ready</td></tr>
-        <tr><td>3. Encrypted Channel</td><td>No eavesdropping, verified enclave</td><td>ECDH + AES-256-GCM, Intel TDX attestation</td><td>Designed</td></tr>
+        <tr><td>3. Encrypted Channel</td><td>No eavesdropping, verified enclave</td><td>ECDH + AES-256-GCM, Intel TDX attestation</td><td>Attestation verifier: Demo, real GPU evidence WIP. Encrypted channel: Designed</td></tr>
         <tr><td>4. Model Provenance</td><td>Model weights match signed build manifest</td><td>TCG RIM, Sigstore, ML-DSA (post-quantum)</td><td>Spec phase</td></tr>
     </table>
 </section>
