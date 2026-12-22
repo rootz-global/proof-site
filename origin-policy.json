@@ -1,0 +1,34 @@
+{
+  "id": "rootz-proof-origin-demo-policy",
+  "version": "2026-12-21.1",
+  "issuer": "Rootz Corp, operator of proof.rootz.global",
+  "applies_to": "The public Proof of Origin demo at proof.rootz.global/origin (POST /api/infer)",
+  "depth": "Asserted. The binder states that it ran under this policy and signs that statement into every receipt. Nothing outside the binder measures that it did.",
+  "policies": [
+    {
+      "id": "signer-authority",
+      "rule": "Accept a prompt only if its signature verifies against the key it carries and the prompt matches its hash. The key is not checked against any list of authorized keys: this demo does not authorize keys, so a valid signature shows only that some key signed."
+    },
+    {
+      "id": "model",
+      "rule": "Send the prompt alone, with no system prompt and no added context, to the model named in in_effect.model, with at most in_effect.max_output_tokens output tokens. If no API key is bound, answer with a labeled mock and say so in the receipt."
+    },
+    {
+      "id": "usage-limits",
+      "rule": "Answer at most in_effect.per_ip_daily_limit signed prompts per client IP address per day, and in_effect.global_daily_limit in total per day. Beyond that, ask for an email instead of answering."
+    },
+    {
+      "id": "data-handling",
+      "rule": "The prompt and the answer pass through proof.rootz.global to the model provider, whose own terms apply to what it receives. The demo does not store prompts or answers. It logs the time, IP address and user agent of each request and counts requests per IP address per day. An email left at the limit is kept with any feedback given."
+    },
+    {
+      "id": "receipt",
+      "rule": "Return every answer with a signed receipt that binds it to the signed prompt and names the model the provider reports and this policy, by version and SHA-256 fingerprint. The on-chain anchor is a placeholder."
+    }
+  ],
+  "not_proven": [
+    "that the binder followed these rules: no independent measurement of the binder or its host yet",
+    "that this policy was in force before the receipt's time: the policy is not anchored on-chain yet",
+    "anything about the model provider's own policies"
+  ]
+}

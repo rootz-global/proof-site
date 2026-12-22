@@ -177,7 +177,9 @@ checkable today. **WIP** means unfinished. Report each item at the label given h
   by the owner; policy-checked MCP proxy router; TPM-bound key derivation (Windows); ECDH +
   AES-256-GCM encryption of agent records. Wallet sign-in via epistery.
 - **Demo:** `/origin` (L1 attested transport with a real model; the on-chain anchor shown in this
-  demo is a placeholder, not a Polygon transaction). `/manifest`. The L2 relying-party verifier,
+  demo is a placeholder, not a Polygon transaction). Each `/origin` receipt also names the policy the
+  demo runs under, by version and SHA-256, published at `/origin/policy.json`. That policy is
+  asserted by the binder, not measured. `/manifest`. The L2 relying-party verifier,
   built against NVIDIA's public Reference Integrity Manifests and run with synthetic evidence.
 - **Design / WIP:** attestation-backed tokens; automatic revocation; minutes-scale credential
   defaults; an encrypted agent-to-provider channel (ML-KEM-1024 is built, not yet in a channel);

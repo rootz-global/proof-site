@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { Binder, infer as binderInfer, callModel as binderCallModel } from './origin-binder.mjs';
+import { Binder, infer as binderInfer, callModel as binderCallModel, loadPolicy, MAX_OUTPUT_TOKENS } from './origin-binder.mjs';
 import { buildManifest, assemble, historyRoot, sessionAppend, sessionGet, sessionEnd, DEMO_SYSTEM, DEMO_TOOLS } from './manifest-service.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -114,6 +114,10 @@ const clientIp = (req) => {
   const xff = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
   return xff.length ? xff[xff.length - 1] : (req.socket.remoteAddress || 'unknown');
 };
+const POLICY = await loadPolicy(join(__dirname, 'origin-policy.json'), {
+  model: PROOF_MODEL, model_mode: REAL_CLAUDE ? 'real' : 'mock', max_output_tokens: MAX_OUTPUT_TOKENS,
+  per_ip_daily_limit: DEMO_MSG_LIMIT, global_daily_limit: DEMO_GLOBAL_LIMIT,
+});
 const emailOk = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 
 // --- Analytics: simple hit logging ---
@@ -281,6 +285,11 @@ const server = createServer((req, res) => {
     res.end(JSON.stringify({ binder_sign_pub: BINDER.pubHex, real_claude: REAL_CLAUDE, model: REAL_CLAUDE ? PROOF_MODEL : null }));
     return;
   }
+  if (req.url === '/origin/policy.json') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+    res.end(Buffer.from(POLICY.bytes));
+    return;
+  }
   if (req.method === 'POST' && req.url === '/api/infer') {
     readJsonBody(req, res, async (data) => {
       logHit(req, '/api/infer', { bot });
@@ -291,7 +300,7 @@ const server = createServer((req, res) => {
       if (usage.total >= DEMO_GLOBAL_LIMIT) { send({ gate: 'global', message: "The public demo has reached today's global limit. Leave your email below and it reopens tomorrow — or reach us at discover@rootz.global for full access." }); return; }
       if (used >= DEMO_MSG_LIMIT) { send({ gate: 'email', used, limit: DEMO_MSG_LIMIT, message: `You've used your ${DEMO_MSG_LIMIT} demo messages for today. Leave your email + a quick note and you can pick it back up tomorrow.` }); return; }
       try {
-        const out = await binderInfer(data && data.intent, BINDER);
+        const out = await binderInfer(data && data.intent, BINDER, POLICY);
         if (!out.error) { usage.ips[ip] = used + 1; usage.total += 1; saveUsage(); out.remaining = Math.max(0, DEMO_MSG_LIMIT - usage.ips[ip]); }
         send(out);
       } catch (e) { send({ error: 'binder-error:' + e.message }); }

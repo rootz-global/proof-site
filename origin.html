@@ -62,7 +62,7 @@
   </div>
   <div class="comp">
     <div class="row"><textarea id="in" rows="1" placeholder="Message your LLM…"></textarea><button class="send" id="send">Send</button></div>
-    <div class="hint">Signed with WebCrypto P-256 in your browser. Click any status light for the full proof — origin, model identity, prompt↔output binding, Merkle root. The on-chain anchor in this demo is a placeholder; anchoring on Polygon is WIP.</div>
+    <div class="hint">Signed with WebCrypto P-256 in your browser. Click any status light for the full proof — origin, model identity, the policy it ran under, prompt↔output binding, Merkle root. The on-chain anchor in this demo is a placeholder; anchoring on Polygon is WIP.</div>
   </div>
 
 <script type="module">
@@ -75,11 +75,13 @@ const canon=o=>enc.encode(JSON.stringify(sortDeep(o)));
 const sha=async b=>hex(await crypto.subtle.digest('SHA-256',b));
 const randHex=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
 
-let kp,pubHex,pubkeys,session={n:0,last:null,model:null};
+let kp,pubHex,pubkeys,policySha=null,session={n:0,last:null,model:null};
 const USER="alice@web";
 
 async function boot(){
   pubkeys=await fetch('/api/pubkeys').then(r=>r.json());
+  // The policy the binder says it runs under, fetched from where it is published and fingerprinted here.
+  try{ policySha=await sha(await fetch('/origin/policy.json',{cache:'no-store'}).then(r=>r.arrayBuffer())); }catch(e){ policySha=null; }
   $('#mode').textContent = pubkeys.real_claude ? "· real Claude ("+(pubkeys.model||'')+")" : "· MOCK (no key bound)";
   kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
   pubHex=hex(await crypto.subtle.exportKey('raw',kp.publicKey));
@@ -109,6 +111,8 @@ async function validate(w, answerText){
   chk('binder_key_matches_pubkeys', w.binder_pub===pubkeys.binder_sign_pub);
   chk('model_identity_present', !!evs.model_identity);
   chk('output_bound_to_prompt', evs.output && evs.output.body.prompt_hash===w.genesis.body.prompt_hash);
+  chk('policy_in_force_present (asserted)', !!evs.policy_in_force);
+  chk('policy_matches_published', !!(evs.policy_in_force && policySha && evs.policy_in_force.body.sha256===policySha));
   if(answerText!=null) chk('output_hash_matches_answer', evs.output && (await sha(enc.encode(answerText)))===evs.output.body.output_hash);
   chk((w.anchor&&w.anchor.chain==='mock')?'anchor_slot (demo placeholder — not on-chain yet, WIP)':'anchored', !!(w.anchor&&w.anchor.tx));
   return {ok:checks.every(c=>c[1]),checks,evs};
@@ -161,9 +165,10 @@ function addAI(text,v,wallet){
   st.appendChild(light);st.appendChild(label);m.appendChild(st);
   const det=el('div','det','');m.appendChild(det);
   const mi=((v.evs&&v.evs.model_identity)||{}).body||{};
-  const meta=wallet?`<div style="margin-top:6px;color:#6e7681">model: ${mi.model||'?'} · measurement: ${(mi.measurement&&mi.measurement.level)||'n/a'} · wallet ${wallet.wallet_id.slice(0,16)}… · anchor ${wallet.anchor.chain==='mock'?'placeholder (not on-chain) ':''}${wallet.anchor.tx.slice(0,18)}…</div>`:'';
+  const pol=((v.evs&&v.evs.policy_in_force)||{}).body||null;
+  const meta=wallet?`<div style="margin-top:6px;color:#6e7681">model: ${mi.model||'?'} · measurement: ${(mi.measurement&&mi.measurement.level)||'n/a'} · policy ${pol?`<a href="${pol.url}" target="_blank" rel="noopener" style="color:#6e7681">${pol.version}</a> (asserted)`:'none'} · wallet ${wallet.wallet_id.slice(0,16)}… · anchor ${wallet.anchor.chain==='mock'?'placeholder (not on-chain) ':''}${wallet.anchor.tx.slice(0,18)}…</div>`:'';
   const story=(vr)=>vr.ok
-    ? `<div style="margin-bottom:7px;color:#adbac7">Here&rsquo;s what happened: you <b>signed this prompt</b> on your device, <b>${mi.model||'the model'}</b> answered (measured: ${(mi.measurement&&mi.measurement.level)||'n/a'}), and the reply is <b>bound to your prompt</b> — every check below passed, so you own this output.</div>`
+    ? `<div style="margin-bottom:7px;color:#adbac7">Here&rsquo;s what happened: you <b>signed this prompt</b> on your device, <b>${mi.model||'the model'}</b> answered (measured: ${(mi.measurement&&mi.measurement.level)||'n/a'})${pol?`, under the demo&rsquo;s <a href="${pol.url}" target="_blank" rel="noopener" style="color:#adbac7">published policy</a> (asserted, not measured)`:''}, and the reply is <b>bound to your prompt</b> — every check below passed, so you own this output.</div>`
     : `<div style="margin-bottom:7px;color:#e5837d">Here&rsquo;s what happened: the displayed answer was <b>altered</b> — the signatures are still valid, but the text no longer matches the signed hash, so <code>output_hash_matches_answer</code> fails.</div>`;
   const paint=(vr,note)=>{light.className='light '+(vr.ok?'ok':'bad');
     label.textContent=vr.ok?'verified — you own this output':(note||'check engine — proof failed');

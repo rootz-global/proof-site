@@ -165,7 +165,7 @@
     "note": "We publish the limits as plainly as the claims. Live = running and checkable today; WIP = unfinished. Full list: https://proof.rootz.global/ai.md (section: Status, stated plainly)",
     "live": ["Signed MCP (sign-demo, verify, JWKS, DNS selector)", "Birth certificate and session archive on Polygon mainnet", "node.rootz.global measured node"],
     "liveInDesktopV6": ["Agent session tokens (24-hour default lifetime, set per session, owner-revocable)", "Policy-checked MCP proxy router", "TPM-bound key derivation (Windows)", "ECDH + AES-256-GCM encryption of agent records"],
-    "demo": ["/origin (L1; on-chain anchor in the demo is a placeholder)", "/manifest", "L2 relying-party verifier (synthetic evidence)"],
+    "demo": ["/origin (L1; each receipt names the published policy it ran under, /origin/policy.json, asserted not measured; on-chain anchor in the demo is a placeholder)", "/manifest", "L2 relying-party verifier (synthetic evidence)"],
     "designOrWip": ["Attestation-backed tokens", "Automatic revocation", "Minutes-scale credential defaults", "Encrypted agent-to-provider channel", "On-chain anchoring of /origin receipts", "Real GPU evidence (L2)", "L3 measured weights bound to a declared model identity", "On-chain CorpID authorisation of signing keys"]
   },
   "fourLayers": {

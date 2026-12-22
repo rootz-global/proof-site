@@ -21,6 +21,14 @@ async function importPub(h) {
   return subtle.importKey('raw', unhex(h), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
 }
 
+// --- policy in force: the published rules, named by fingerprint in every receipt ---
+// The served bytes are the canonical JSON, so anyone can check: curl /origin/policy.json | shasum -a 256
+export async function loadPolicy(path, inEffect) {
+  const doc = { ...JSON.parse(readFileSync(path, 'utf-8')), in_effect: inEffect };
+  const bytes = canon(doc);
+  return { doc, bytes, sha256: await sha(bytes), url: '/origin/policy.json' };
+}
+
 // --- binder identity (persisted P-256 keypair) ---
 export class Binder {
   constructor(priv, pubHex) { this.priv = priv; this.pubHex = pubHex; }
@@ -71,6 +79,8 @@ async function merkle(leaves) {
   return hex(lvl[0]);
 }
 
+export const MAX_OUTPUT_TOKENS = 1024;
+
 // --- the model call: real Claude if a key is present, else clearly-labeled mock ---
 export async function callModel(prompt) {
   const key = process.env.ANTHROPIC_API_KEY;
@@ -82,7 +92,7 @@ export async function callModel(prompt) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 1024, messages: [{ role: 'user', content: String(prompt) }] }),
+      body: JSON.stringify({ model, max_tokens: MAX_OUTPUT_TOKENS, messages: [{ role: 'user', content: String(prompt) }] }),
     });
     const j = await r.json();
     if (!r.ok) return { text: `[model call rejected: ${j?.error?.message || r.status}]`, model: `${model} (error)`, real: false };
@@ -94,7 +104,7 @@ export async function callModel(prompt) {
 }
 
 // --- the binder pipeline: verify intent -> call model -> mint signed wallet ---
-export async function infer(intent, binder) {
+export async function infer(intent, binder, policy) {
   if (!intent || !intent.body) return { error: 'no-intent' };
   if (!(await verifyEvent(intent))) return { error: 'bad-customer-signature' };
   const prompt = intent.body.prompt;
@@ -118,6 +128,10 @@ export async function infer(intent, binder) {
       weight_measured: false,
       request_id: m.request_id || null,
     }, 'model'),
+    ...(policy ? [await binder.mint('policy_in_force', {
+      id: policy.doc.id, version: policy.doc.version, sha256: policy.sha256, url: policy.url,
+      depth: 'asserted: the binder states it ran under this policy; nothing outside the binder measures that',
+    }, 'binder')] : []),
     await binder.mint('output', { prompt_hash: ph, output_hash: outHash }, 'binder'),
   ];
 
@@ -138,7 +152,7 @@ export async function infer(intent, binder) {
 }
 
 // --- validator (same checks the browser runs) — used by the local test ---
-export async function validate(w, binderPubHex) {
+export async function validate(w, binderPubHex, policySha) {
   const checks = [];
   const chk = (n, c) => { checks.push([n, !!c]); return !!c; };
   chk('genesis_customer_signature', await verifyEvent(w.genesis));
@@ -151,6 +165,8 @@ export async function validate(w, binderPubHex) {
   chk('binder_key_matches_pubkeys', w.binder_pub === binderPubHex);
   chk('model_identity_present', !!evs.model_identity);
   chk('output_bound_to_prompt', evs.output && evs.output.body.prompt_hash === w.genesis.body.prompt_hash);
+  chk('policy_in_force_present', !!evs.policy_in_force);
+  if (policySha) chk('policy_matches_published', evs.policy_in_force && evs.policy_in_force.body.sha256 === policySha);
   chk('anchored', !!(w.anchor && w.anchor.tx));
   return { ok: checks.every((c) => c[1]), checks };
 }
