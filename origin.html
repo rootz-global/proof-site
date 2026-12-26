@@ -58,11 +58,11 @@
     <div class="badge"><span class="dot"></span> Signed at your device · you own the answer <span id="left" style="margin-left:8px;color:var(--dim)"></span></div>
   </div>
   <div class="msgs" id="msgs">
-    <div class="msg ai"><div class="bub">This is Pillar 1. Your prompt is <b>signed on this device</b> (a key generated in your browser) before it leaves. A measured binder runs it through the model and returns a signed answer <b>cryptographically bound to your prompt</b> — you get a green light if it verifies, a check-engine light if anything was altered. Type <code>/evidence</code> for your session proof.</div></div>
+    <div class="msg ai"><div class="bub">This is Pillar 1. Step one is <b>authorizing the key</b> that signs for you: your browser keeps a personal ID, and the ID authorizes this browser&rsquo;s signing key. Then your prompt is <b>signed on this device</b> before it leaves. A measured binder runs it through the model and returns a signed answer <b>cryptographically bound to your prompt</b> — you get a green light if it verifies, a check-engine light if anything was altered. Type <code>/evidence</code> for your session proof.</div></div>
   </div>
   <div class="comp">
     <div class="row"><textarea id="in" rows="1" placeholder="Message your LLM…"></textarea><button class="send" id="send">Send</button></div>
-    <div class="hint">Signed with WebCrypto P-256 in your browser. Click any status light for the full proof — origin, model identity, the policy it ran under, prompt↔output binding, Merkle root. The on-chain anchor in this demo is a placeholder; anchoring on Polygon is WIP.</div>
+    <div class="hint">Your personal ID and signing key are WebCrypto P-256 keys kept in this browser. Click any status light for the full proof — origin, model identity, the policy it ran under, prompt↔output binding, Merkle root. The on-chain anchor in this demo is a placeholder; anchoring on Polygon is WIP.</div>
   </div>
 
 <script type="module">
@@ -75,16 +75,37 @@ const canon=o=>enc.encode(JSON.stringify(sortDeep(o)));
 const sha=async b=>hex(await crypto.subtle.digest('SHA-256',b));
 const randHex=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
 
-let kp,pubHex,pubkeys,policySha=null,session={n:0,last:null,model:null};
-const USER="alice@web";
+let kp,pubHex,idKp,idPub,idFp,auth,pubkeys,policySha=null,session={n:0,last:null,model:null};
+// Keys live in IndexedDB as non-extractable CryptoKeys, so they persist in this browser and cannot be copied out.
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('rootz-origin-demo',1);r.onupgradeneeded=()=>r.result.createObjectStore('keys');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
+const idbGet=async k=>{try{const db=await idb();return await new Promise(res=>{const q=db.transaction('keys').objectStore('keys').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined);});}catch(e){return undefined;}};
+const idbPut=async(k,v)=>{try{const db=await idb();return await new Promise(res=>{const tx=db.transaction('keys','readwrite');tx.objectStore('keys').put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);});}catch(e){return false;}};
+const genKey=()=>crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+const AUTH_DAYS=30;
+async function authorizeDevice(){
+  const body={statement:'This key may sign prompts for me.',authorized_key:pubHex,scope:['sign-prompts'],
+    issued_at:new Date().toISOString(),until:new Date(Date.now()+AUTH_DAYS*864e5).toISOString(),id_kind:'personal ID created in this browser'};
+  const ev={type:'key_authorization',body,signer_role:'personal_id',signer_pub:idPub};
+  ev.sig=hex(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},idKp.privateKey,canon(ev)));
+  return ev;
+}
 
 async function boot(){
   pubkeys=await fetch('/api/pubkeys').then(r=>r.json());
   // The policy the binder says it runs under, fetched from where it is published and fingerprinted here.
   try{ policySha=await sha(await fetch('/origin/policy.json',{cache:'no-store'}).then(r=>r.arrayBuffer())); }catch(e){ policySha=null; }
   $('#mode').textContent = pubkeys.real_claude ? "· real Claude ("+(pubkeys.model||'')+")" : "· MOCK (no key bound)";
-  kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  idKp=await idbGet('id'); if(!idKp){ idKp=await genKey(); await idbPut('id',idKp); }
+  kp=await idbGet('device'); if(!kp){ kp=await genKey(); await idbPut('device',kp); }
+  idPub=hex(await crypto.subtle.exportKey('raw',idKp.publicKey));
   pubHex=hex(await crypto.subtle.exportKey('raw',kp.publicKey));
+  idFp=(await sha(unhex(idPub))).slice(0,16);
+  auth=await idbGet('auth');
+  const renewed=!auth||auth.body.authorized_key!==pubHex||Date.parse(auth.body.until)-Date.now()<864e5;
+  if(renewed){ auth=await authorizeDevice(); await idbPut('auth',auth); }
+  const m=el('div','msg ai');
+  m.appendChild(el('div','bub',`<b>Step one${renewed?' done':''}:</b> your personal ID <code>${idFp}</code> has authorized this browser&rsquo;s key to sign prompts for you until ${auth.body.until.slice(0,10)}. In this demo the ID is made in your browser, so nobody else vouches for it yet. In real use it is your own personal ID, or your company&rsquo;s <a href="https://rootz.global/corpid" target="_blank" rel="noopener" style="color:inherit">CorpID</a>.`));
+  msgs.appendChild(m);
 }
 const signRaw=async bytes=>hex(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},kp.privateKey,bytes));
 async function makeEvent(type,body){const ev={type,body,signer_role:'customer',signer_pub:pubHex};
@@ -112,6 +133,9 @@ async function validate(w, answerText){
   chk('model_identity_present', !!evs.model_identity);
   chk('output_bound_to_prompt', evs.output && evs.output.body.prompt_hash===w.genesis.body.prompt_hash);
   chk('policy_in_force_present (asserted)', !!evs.policy_in_force);
+  const au=w.genesis.body&&w.genesis.body.authorization, sa=(evs.signer_authority||{}).body;
+  chk('key_authorized_by_your_id', !!(sa&&sa.authorized&&au&&await verifyEvent(au)&&sa.authorized_key===w.genesis.signer_pub&&sa.authorized_by===au.signer_pub&&au.body.authorized_key===w.genesis.signer_pub));
+  chk('materials_listed (your prompt only)', !!(evs.materials&&evs.materials.body.prompt_sha256===w.genesis.body.prompt_hash));
   chk('policy_matches_published', !!(evs.policy_in_force && policySha && evs.policy_in_force.body.sha256===policySha));
   if(answerText!=null) chk('output_hash_matches_answer', evs.output && (await sha(enc.encode(answerText)))===evs.output.body.output_hash);
   chk((w.anchor&&w.anchor.chain==='mock')?'anchor_slot (demo placeholder — not on-chain yet, WIP)':'anchored', !!(w.anchor&&w.anchor.tx));
@@ -126,14 +150,15 @@ async function handle(text){
   if(text.trim().toLowerCase()==='/evidence'){evidence();return;}
   const u=el('div','msg user');u.appendChild(el('div','bub',esc(text)));msgs.appendChild(u);scroll();
   const ph=await sha(enc.encode(text));
-  const body={prompt_hash:ph,controls:{machine_integrity:'browser(mock)',user_identity:{name:USER,pub:pubHex},intent_terms:'web demo; owner='+USER},
+  const body={prompt_hash:ph,controls:{machine_integrity:'browser(mock)',user_identity:{personal_id:idFp,pub:pubHex},intent_terms:'web demo; owner=personal ID '+idFp},authorization:auth,
               nonce:randHex(16),timestamp:Math.floor(Date.now()/1000),encrypted:false,prompt:text};
   const genesis=await makeEvent('genesis_intent',body);
   let resp;
   try{ resp=await fetch('/api/infer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({intent:genesis})}).then(r=>r.json()); }
   catch(e){ addAI('[network error]',{ok:false,checks:[['network',false]],evs:{}}); return; }
   if(resp.gate){ showGate(resp); return; }
-  if(resp.error){ addAI('[binder rejected: '+resp.error+']',{ok:false,checks:[[resp.error,false]],evs:{}}); return; }
+  if(resp.error==='model-unavailable'){ addAI('The model is unavailable right now, so there is no answer and no receipt. Your prompt was signed and checked; the demo does not sign a failure as an answer. Please try again later.',{ok:false,checks:[['model_answered',false]],evs:{}},null,'no answer: the model is unavailable'); return; }
+  if(resp.error){ addAI('[binder rejected: '+resp.error+(resp.reason?' ('+resp.reason+')':'')+']',{ok:false,checks:[[resp.error,false]],evs:{}}); return; }
   const v=await validate(resp.wallet, resp.output);
   session.n++; session.last=resp.wallet; session.model=(v.evs.model_identity||{}).body?.model;
   addAI(resp.output||'<no output>', v, resp.wallet);
@@ -159,7 +184,7 @@ function showGate(resp){
 }
 const flip=s=>{const i=s.search(/[A-Za-z0-9]/);return i<0?(s+' [altered]'):(s.slice(0,i)+(s[i].toUpperCase()==='X'?'Q':'X')+s.slice(i+1));};
 let firstShown=false;
-function addAI(text,v,wallet){
+function addAI(text,v,wallet,failNote){
   const m=el('div','msg ai');const bub=el('div','bub',esc(text));m.appendChild(bub);
   const st=el('div','st');const light=el('span','light');const label=el('span',null,'');
   st.appendChild(light);st.appendChild(label);m.appendChild(st);
@@ -168,10 +193,10 @@ function addAI(text,v,wallet){
   const pol=((v.evs&&v.evs.policy_in_force)||{}).body||null;
   const meta=wallet?`<div style="margin-top:6px;color:#6e7681">model: ${mi.model||'?'} · measurement: ${(mi.measurement&&mi.measurement.level)||'n/a'} · policy ${pol?`<a href="${pol.url}" target="_blank" rel="noopener" style="color:#6e7681">${pol.version}</a> (asserted)`:'none'} · wallet ${wallet.wallet_id.slice(0,16)}… · anchor ${wallet.anchor.chain==='mock'?'placeholder (not on-chain) ':''}${wallet.anchor.tx.slice(0,18)}…</div>`:'';
   const story=(vr)=>vr.ok
-    ? `<div style="margin-bottom:7px;color:#adbac7">Here&rsquo;s what happened: you <b>signed this prompt</b> on your device, <b>${mi.model||'the model'}</b> answered (measured: ${(mi.measurement&&mi.measurement.level)||'n/a'})${pol?`, under the demo&rsquo;s <a href="${pol.url}" target="_blank" rel="noopener" style="color:#adbac7">published policy</a> (asserted, not measured)`:''}, and the reply is <b>bound to your prompt</b> — every check below passed, so you own this output.</div>`
+    ? `<div style="margin-bottom:7px;color:#adbac7">Here&rsquo;s what happened: your personal ID <b>authorized this browser&rsquo;s key</b>, you <b>signed this prompt</b> with it, <b>${mi.model||'the model'}</b> answered (measured: ${(mi.measurement&&mi.measurement.level)||'n/a'})${pol?`, under the demo&rsquo;s <a href="${pol.url}" target="_blank" rel="noopener" style="color:#adbac7">published policy</a> (asserted, not measured)`:''}, and the reply is <b>bound to your prompt</b> — every check below passed, so you own this output.</div>`
     : `<div style="margin-bottom:7px;color:#e5837d">Here&rsquo;s what happened: the displayed answer was <b>altered</b> — the signatures are still valid, but the text no longer matches the signed hash, so <code>output_hash_matches_answer</code> fails.</div>`;
   const paint=(vr,note)=>{light.className='light '+(vr.ok?'ok':'bad');
-    label.textContent=vr.ok?'verified — you own this output':(note||'check engine — proof failed');
+    label.textContent=vr.ok?'verified — you own this output':(note||failNote||'check engine — proof failed');
     det.innerHTML=(wallet?story(vr):'')+vr.checks.map(([n,p])=>`<div><span class="${p?'okc':'badc'}">${p?'✓':'✗'}</span> ${n}</div>`).join('')+meta;};
   paint(v);
   st.onclick=()=>det.classList.toggle('show');
@@ -195,7 +220,7 @@ function addAI(text,v,wallet){
 function evidence(){
   const m=el('div','msg ai');m.appendChild(el('div','bub','Your session evidence 👇'));
   m.appendChild(el('div','ev',
-    `SESSION\n prompts signed   ${session.n}\n owner            ${USER} (key in your browser)\n model            ${session.model||'—'}\n last wallet      ${session.last?session.last.wallet_id.slice(0,24)+'…':'—'}\n verdict          ${session.n?'✅ every output signed & owned':'(send a prompt first)'}`));
+    `SESSION\n prompts signed   ${session.n}\n owner            personal ID ${idFp} (made in this browser)\n key authorized   until ${auth?auth.body.until.slice(0,10):'—'}\n model            ${session.model||'—'}\n last wallet      ${session.last?session.last.wallet_id.slice(0,24)+'…':'—'}\n verdict          ${session.n?'✅ every output signed & owned':'(send a prompt first)'}`));
   msgs.appendChild(m);scroll();
 }
 $('#send').onclick=()=>{const t=input.value.trim();if(!t)return;input.value='';input.style.height='auto';handle(t);};

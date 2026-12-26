@@ -337,6 +337,8 @@ const server = createServer((req, res) => {
         const context = Array.isArray(data && data.context) ? data.context.slice(0, 4).map((c) => ({ ref: String(c.ref || 'doc').slice(0, 60), text: String(c.text || '').slice(0, 4000) })) : [];
         if (!prompt) { send({ error: 'no-prompt' }); return; }
         const m = await binderCallModel(assemble(prompt, context));
+        // No answer, no manifest: a failed model call is never signed as an answer.
+        if (m.failed) { send({ error: 'The model is unavailable right now, so there is no answer and nothing was signed. Please try again later.' }); return; }
         const { object, manifest_root } = buildManifest({ session_id, prompt, context, model: m.model, output: m.text, history_root: historyRoot(session_id) });
         const envelope = S.sign(object, { keyset: mcpKeyset, ctx: { method: 'manifest', session: session_id, aud: PROOF_ISS } });
         const s = sessionAppend(session_id, { root: manifest_root, prompt_hash: object.prompt_hash, output_hash: object.output_hash, ts: object.ts }, data && data.disposition, data && data.email);

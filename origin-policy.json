@@ -1,17 +1,17 @@
 {
   "id": "rootz-proof-origin-demo-policy",
-  "version": "2026-12-21.1",
+  "version": "2026-12-25.1",
   "issuer": "Rootz Corp, operator of proof.rootz.global",
   "applies_to": "The public Proof of Origin demo at proof.rootz.global/origin (POST /api/infer)",
   "depth": "Asserted. The binder states that it ran under this policy and signs that statement into every receipt. Nothing outside the binder measures that it did.",
   "policies": [
     {
       "id": "signer-authority",
-      "rule": "Accept a prompt only if its signature verifies against the key it carries and the prompt matches its hash. The key is not checked against any list of authorized keys: this demo does not authorize keys, so a valid signature shows only that some key signed."
+      "rule": "Accept a prompt only if its signature verifies against the key it carries, the prompt matches its hash, and the prompt carries an in-date authorization for that key, signed by a separate personal ID key, with scope sign-prompts and a term of at most 366 days. In this demo the personal ID is created in your browser: nobody else vouches for it, and it is not anchored on-chain. Record the result in the receipt."
     },
     {
       "id": "model",
-      "rule": "Send the prompt alone, with no system prompt and no added context, to the model named in in_effect.model, with at most in_effect.max_output_tokens output tokens. If no API key is bound, answer with a labeled mock and say so in the receipt."
+      "rule": "Send the prompt alone, with no system prompt and no added context, to the model named in in_effect.model, with at most in_effect.max_output_tokens output tokens. If no API key is bound, answer with a labeled mock and say so in the receipt. If the model call fails, return no receipt and say the model is unavailable: a failure is never signed as an answer."
     },
     {
       "id": "usage-limits",
@@ -23,10 +23,11 @@
     },
     {
       "id": "receipt",
-      "rule": "Return every answer with a signed receipt that binds it to the signed prompt and names the model the provider reports and this policy, by version and SHA-256 fingerprint. The on-chain anchor is a placeholder."
+      "rule": "Return every answer with a signed receipt that binds it to the signed prompt, and records who authorized the signing key, what the model received (materials), the model the provider reports, and this policy, by version and SHA-256 fingerprint. The on-chain anchor is a placeholder."
     }
   ],
   "not_proven": [
+    "who stands behind the personal ID: it is created in the browser and nobody else vouches for it",
     "that the binder followed these rules: no independent measurement of the binder or its host yet",
     "that this policy was in force before the receipt's time: the policy is not anchored on-chain yet",
     "anything about the model provider's own policies"

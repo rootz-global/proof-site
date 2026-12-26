@@ -363,10 +363,12 @@
     </div>
 
     <p>
-        Every action the agent takes passes through a <strong>policy engine</strong> inside a
-        Trusted Execution Environment (TEE). The policy is set by the owner. The TEE enforces it.
-        The agent can't bypass it &mdash; not through prompt injection, not through jailbreaking,
-        not through any software trick. The enforcement is in the container, not in the prompt.
+        Every action the agent takes passes through a <strong>policy engine</strong> in the agent
+        runtime, outside the model. The policy is set by the owner and the runtime enforces it, so a
+        prompt injection or a jailbreak cannot talk the model past it. The enforcement is in the
+        container, not in the prompt. Today the runtime is a <strong>software TEE</strong>, and on Windows
+        the signing key is sealed by the desktop TPM. Running it in a hardware-attested enclave, so the
+        hardware proves which code enforced the policy, is in design.
     </p>
 
     <div class="diagram-container">
@@ -376,7 +378,7 @@ graph LR
         Action["Sign transaction<br/>Call inference<br/>Write data"]
     end
 
-    subgraph TEE["Trusted Execution Environment"]
+    subgraph TEE["Agent runtime (software TEE today)"]
         Policy["Policy Engine<br/>ALLOW / DENY / AUTO"]
         Chain["Internal Chain<br/>Every decision recorded"]
     end
@@ -416,7 +418,7 @@ graph LR
         </div>
         <div class="value-card">
             <h4>Skill Permissions</h4>
-            <p>Each loaded skill declares what it can do. The TEE verifies the manifest and enforces the boundaries at runtime.</p>
+            <p>Each loaded skill declares what it can do. The runtime checks the manifest and enforces the boundaries.</p>
         </div>
         <div class="value-card">
             <h4>Denial Logging</h4>
@@ -424,7 +426,7 @@ graph LR
         </div>
     </div>
 
-    <h3>The TEE: Container, Not Cage</h3>
+    <h3>The Runtime: Container, Not Cage</h3>
 
     <div class="diagram-container">
         <pre class="mermaid">
@@ -461,7 +463,7 @@ graph TB
     </div>
 
     <p>
-        The owner writes the policy. The TEE enforces it. Skills execute within it.
+        The owner writes the policy. The runtime enforces it. Skills execute within it.
         The signing key never leaves Desktop V6; the agent gets a session token, not the key. The agent operates with authority
         but under control &mdash; like an employee with a corporate card and a spending limit.
     </p>

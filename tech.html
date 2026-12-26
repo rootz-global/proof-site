@@ -409,15 +409,15 @@ graph BT
     <div style="max-width: 900px; margin: 0 auto;">
     <h2>The Skill Model</h2>
     <p>
-        Skills are signed, verified code modules loaded into the TEE runtime.
-        Each skill declares its permissions. The TEE enforces them.
+        Skills are signed, verified code modules loaded into the agent runtime (a software TEE today;
+        hardware-attested isolation is in design). Each skill declares its permissions. The runtime enforces them.
         Skills never touch keys &mdash; they sign through the runtime context.
     </p>
 
     <div class="diagram-container">
         <pre class="mermaid">
 graph TB
-    subgraph Runtime["Agent Runtime (TEE Container)"]
+    subgraph Runtime["Agent Runtime (software TEE today)"]
         Policy["Policy Engine<br/>ALLOW / DENY / AUTO"]
         Chain["Internal Chain<br/>Merkle-linked blocks"]
         Signing["Key Custody<br/>Desktop TPM relay"]
@@ -453,7 +453,7 @@ graph TB
     <h3>Skill Manifest</h3>
     <p>
         Every skill has a manifest declaring what it is and what it can do.
-        The TEE verifies the manifest before loading. Skills can only emit
+        The runtime verifies the manifest before loading. Skills can only emit
         events they declared. Code hash is verified against the manifest.
     </p>
 
@@ -470,9 +470,10 @@ graph TB
 
     <div class="note-box">
         <strong>Why skills, not plugins?</strong> Plugins run in the host's address space &mdash;
-        the host can inspect and tamper. TEE skills run in attested isolation &mdash;
-        the host cannot read skill memory or modify behavior. The TEE proves
-        cryptographically that specific, unmodified code is executing.
+        the host can inspect and tamper. In a hardware TEE, skills run in attested isolation &mdash;
+        the host cannot read skill memory or modify behavior, and the hardware proves
+        cryptographically that specific, unmodified code is executing. That is the design. Today&rsquo;s
+        runtime is a software TEE, so the host is still trusted.
     </div>
     </div>
 </section>
